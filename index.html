@@ -76,6 +76,7 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 <input id="loginEmail" type="email" placeholder="Email address" autocomplete="email">
 <input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password">
 <button class="btn" type="button" onclick="loginDemo()">Login</button>
+<p><button type="button" id="forgotBtn" onclick="forgotPassword()" style="background:none;border:0;color:inherit;text-decoration:underline;padding:8px 0;font:inherit;cursor:pointer">Forgot password?</button></p>
 <p class="authhint">Secure login powered by Firebase.</p>
 </section>
 <section class="authpanel" id="registerPanel">
@@ -90,20 +91,64 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 <div class="note" id="note">Chat and video calling are coming soon.</div>
 </section>
 </main>
-<div id="homeScreen" hidden style="position:fixed;inset:0;z-index:50;background:#1b0a2e;color:#fff;overflow:auto;padding:48px 24px;text-align:center">
+<style>
+#homeScreen{position:fixed;inset:0;z-index:50;background:#1b0a2e;color:#fff;overflow:auto;padding:20px 16px 48px;text-align:center}
+#homeScreen .box{max-width:460px;margin:0 auto}
+#homeScreen input,#homeScreen select,#homeScreen textarea{width:100%;box-sizing:border-box;margin:6px 0;padding:12px;border-radius:12px;border:1px solid #765a99;background:#2c1747;color:#fff;font:inherit}
+#homeScreen .btn{margin:6px 4px}
+#homeScreen .card{background:#2c1747;border-radius:16px;padding:14px;margin:10px 0;text-align:left;overflow-wrap:anywhere}
+#homeScreen .small{padding:8px 14px;font-size:14px}
+#homeScreen nav{display:flex;flex-wrap:wrap;justify-content:center}
+#msgs{height:45vh;overflow:auto;text-align:left;background:#12061f;border-radius:12px;padding:10px}
+#msgs p{margin:6px 0;padding:8px 12px;border-radius:12px;background:#2c1747;overflow-wrap:anywhere;white-space:pre-wrap}
+#msgs p.mine{background:#6b2fa8;margin-left:20%}
+</style>
+<div id="homeScreen" hidden><div class="box">
 <h2 id="homeTitle">Welcome 💜</h2>
 <p id="homeInfo"></p>
-<p id="homeError" style="color:#ffb4b4"></p>
-<div id="profileForm" hidden style="max-width:360px;margin:16px auto">
-<p>Complete your profile</p>
+<p id="homeError" style="color:#ffb4b4" role="status"></p>
+<div id="verifyBox" hidden>
+<p>Please verify your email to see members and chat. Open the link we sent (check Spam too).</p>
+<button class="btn" type="button" onclick="sendVerify()">Send verification email</button>
+<button class="btn" type="button" onclick="checkVerified()">I have verified</button>
+</div>
+<nav>
+<button class="btn small" type="button" onclick="openView('profileView')">My profile</button>
+<button class="btn small" type="button" onclick="openView('membersView')">Members</button>
+<button class="btn small" type="button" onclick="openView('matchesView')">Matches</button>
+<button class="btn small" type="button" onclick="openView('settingsView')">Settings</button>
+</nav>
+<section class="view" id="profileView">
 <input id="pName" placeholder="Your name" maxlength="50">
-<input id="pAge" type="number" min="18" placeholder="Age (18+)">
+<input id="pAge" type="number" min="18" max="120" placeholder="Age (18+)">
 <select id="pCommunity"><option value="">Choose community</option><option>Straight Dating</option><option>Gay Dating</option><option>Lesbian Dating</option><option>Bisexual Dating</option><option>Trans Dating</option><option>All Communities</option></select>
+<input id="pGender" placeholder="Gender" maxlength="30">
+<input id="pCity" placeholder="City" maxlength="50">
+<select id="pLooking"><option>Dating</option><option>Friendship</option><option>Both</option></select>
+<input id="pInterests" placeholder="Interests: music, travel, movies" maxlength="150">
+<textarea id="pAbout" rows="3" placeholder="About me" maxlength="300"></textarea>
+<label style="display:block;text-align:left;margin:8px 0"><input id="pVisible" type="checkbox" style="width:auto"> Show my profile to other members</label>
 <button class="btn" type="button" onclick="saveProfile()">Save profile</button>
-</div>
-<p>Chat and video calling are coming soon.</p>
+</section>
+<section class="view" id="membersView" hidden><div id="memberList"></div></section>
+<section class="view" id="matchesView" hidden><div id="matchList"></div></section>
+<section class="view" id="chatView" hidden>
+<h3 id="chatName"></h3>
+<div id="msgs"></div>
+<div id="ice"></div>
+<input id="chatText" placeholder="Type a message" maxlength="500">
+<button class="btn" type="button" onclick="sendMessage()">Send</button>
+</section>
+<section class="view" id="settingsView" hidden>
+<div class="card"><b>Privacy</b>
+<p>Your email is never shown to other members. Your profile is visible only if you switch it on. Chat works only after both people like each other. Messages are stored in our database and are not end to end encrypted. Reports are reviewed by the app owner.</p>
+<p><b>Stay safe:</b> never send money, OTPs or private photos. Meet first in a public place.</p></div>
 <button class="btn" type="button" onclick="logoutUser()">Logout</button>
-</div>
+<div class="card"><b>Delete my account</b>
+<input id="delPassword" type="password" placeholder="Your password">
+<button class="btn" type="button" onclick="deleteAccount()">Delete account</button></div>
+</section>
+</div></div>
 <footer>Made with 💜 · MingleMate</footer><div class="toast" id="toast"></div>
 <script>
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2600)}
@@ -138,8 +183,8 @@ hi:['सच्चे रिश्ते · जैसे हैं वैसे �
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,setDoc,getDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,sendPasswordResetEmail,sendEmailVerification,reauthenticateWithCredential,EmailAuthProvider,deleteUser} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,setDoc,getDoc,getDocs,addDoc,deleteDoc,collection,query,where,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ====== PASTE YOUR firebaseConfig HERE ======
 const firebaseConfig = {
@@ -157,7 +202,8 @@ let auth, db;
 if (ready) { const app = initializeApp(firebaseConfig); auth = getAuth(app); db = getFirestore(app, "default"); }  // database ID shown in Firebase console
 
 const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
-const val = id => document.getElementById(id).value;
+const $ = id => document.getElementById(id);
+const val = id => $(id).value;
 function errMsg(e){
   const m = {
     'auth/email-already-in-use':'This email is already registered. Please login.',
@@ -165,75 +211,217 @@ function errMsg(e){
     'auth/weak-password':'Password must be at least 8 characters.',
     'auth/invalid-credential':'Wrong email or password.',
     'auth/too-many-requests':'Too many attempts. Try again later.',
-    'auth/network-request-failed':'No internet connection.'
+    'auth/network-request-failed':'No internet connection.',
+    'permission-denied':'Not allowed (permission-denied). Check the database rules.'
   };
-  return m[e.code] || 'Something went wrong. Please try again.';
+  return m[e.code] || 'Something went wrong: '+(e.code||e.message);
 }
+const say = text => { $('homeError').textContent = text; };
+// every button action goes through this, so errors are always shown
+const safe = fn => async (...args) => { try{ await fn(...args); }catch(e){ console.error(e); say(errMsg(e)); } };
+function el(tag, text, cls){ const n = document.createElement(tag); if(text) n.textContent = text; if(cls) n.className = cls; return n; }
+function button(text, fn){ const b = el('button', text, 'btn small'); b.type = 'button'; b.onclick = safe(fn); return b; }
+const me = () => auth.currentUser;
+const ref = (...path) => doc(db, ...path);
+const pair = (a,b) => a+'_'+b;
 
-const $ = id => document.getElementById(id);
-function showProfile(d, email){
-  $('homeTitle').textContent = 'Welcome, '+d.name+'! 💜';
-  $('homeInfo').textContent = d.community+' · Age '+d.age+' · '+email;
-  $('profileForm').hidden = true;
-  $('homeError').textContent = '';
+let stopChat = null, chatWith = null;
+function closeChat(){ if(stopChat) stopChat(); stopChat = null; chatWith = null; $('msgs').replaceChildren(); }
+function show(id){
+  document.querySelectorAll('#homeScreen .view').forEach(v => v.hidden = v.id !== id);
+  if(id !== 'chatView') closeChat();
+}
+window.openView = safe(async id => {
+  say('');
+  if((id==='membersView'||id==='matchesView') && !me().emailVerified){ say('Verify your email first.'); return; }
+  show(id);
+  if(id==='membersView') await loadMembers();
+  if(id==='matchesView') await loadMatches();
+});
+
+function fillForm(d){
+  const set = (id,v) => { $(id).value = v ?? ''; };
+  set('pName',d.name); set('pAge',d.age); set('pCommunity',d.community); set('pGender',d.gender);
+  set('pCity',d.city); set('pLooking',d.lookingFor||'Dating'); set('pInterests',d.interests); set('pAbout',d.about);
+  $('pVisible').checked = d.visible === true;
 }
 async function loadProfile(user){
-  $('homeError').textContent = 'Loading profile...';
-  const slow = setTimeout(()=>{ if($('homeError').textContent==='Loading profile...') $('homeError').textContent='Database is not responding.'; }, 12000);
-  try{
-    // a new account's profile may still be saving, so retry once
-    let snap = await getDoc(doc(db,'users',user.uid));
-    if(!snap.exists()){ await new Promise(r=>setTimeout(r,1500)); snap = await getDoc(doc(db,'users',user.uid)); }
-    if(auth.currentUser?.uid !== user.uid) return;
-    $('homeError').textContent = '';
-    if(snap.exists()) showProfile(snap.data(), user.email);
-    else $('profileForm').hidden = false;
-  }catch(e){ console.error(e); $('homeError').textContent = 'Profile load error: '+(e.code||e.message); }
-  finally{ clearTimeout(slow); }
+  let snap = await getDoc(ref('profiles',user.uid));
+  if(!snap.exists()){
+    snap = await getDoc(ref('users',user.uid));
+    // a new account's details may still be saving, so retry once
+    if(!snap.exists()){ await new Promise(r=>setTimeout(r,1500)); snap = await getDoc(ref('users',user.uid)); }
+  }
+  if(me()?.uid !== user.uid) return;
+  const d = snap.exists() ? snap.data() : {};
+  fillForm(d);
+  if(d.name) $('homeTitle').textContent = 'Welcome, '+d.name+'! 💜';
 }
-if (ready) onAuthStateChanged(auth, user => {
-  $('homeScreen').hidden = !user;
-  $('profileForm').hidden = true;
-  $('homeError').textContent = '';
-  if(!user) return;
-  $('homeTitle').textContent = 'Welcome 💜';
-  $('homeInfo').textContent = user.email;
-  loadProfile(user);
+window.saveProfile = safe(async () => {
+  const user = me();
+  const text = id => val(id).trim();
+  const p = { name:text('pName'), age:Number(val('pAge')), community:val('pCommunity'), gender:text('pGender'),
+    city:text('pCity'), lookingFor:val('pLooking'), interests:text('pInterests'), about:text('pAbout'), visible:$('pVisible').checked };
+  if(!p.name||!p.community||!Number.isInteger(p.age)||p.age<18||p.age>120){ say('Enter name, age (18+) and community.'); return; }
+  await setDoc(ref('profiles',user.uid), {...p, updatedAt:serverTimestamp()});
+  $('homeTitle').textContent = 'Welcome, '+p.name+'! 💜';
+  say('Profile saved ✅');
 });
-window.saveProfile = async function(){
-  const user = auth.currentUser;
-  const name = val('pName').trim(), age = Number(val('pAge')), community = val('pCommunity');
-  if(!name||!community||!Number.isInteger(age)||age<18){ $('homeError').textContent = 'Enter name, age (18+) and community.'; return; }
-  try{
-    await setDoc(doc(db,'users',user.uid),{name,age,community,email:user.email,createdAt:serverTimestamp()});
-    showProfile({name,age,community}, user.email);
-  }catch(e){ console.error(e); $('homeError').textContent = 'Profile save error: '+(e.code||e.message); }
-};
-window.logoutUser = () => signOut(auth);
 
+function profileCard(p){
+  const c = el('div','','card');
+  c.append(el('b', p.name+', '+p.age), el('div', [p.gender,p.city,p.lookingFor].filter(Boolean).join(' · ')), el('div', p.community));
+  if(p.interests) c.append(el('div','Interests: '+p.interests));
+  if(p.about) c.append(el('p', p.about));
+  return c;
+}
+function safetyButtons(card, uid, name, after){
+  card.append(
+    button('Block', async () => {
+      if(!confirm('Block '+name+'?')) return;
+      await setDoc(ref('blocks',pair(me().uid,uid)), {from:me().uid, to:uid, createdAt:serverTimestamp()});
+      say(name+' blocked.'); await after();
+    }),
+    button('Report', async () => {
+      const reason = (prompt('Why are you reporting '+name+'?')||'').trim();
+      if(!reason) return;
+      await addDoc(collection(db,'reports'), {from:me().uid, about:uid, reason:reason.slice(0,500), createdAt:serverTimestamp()});
+      say('Report sent. Thank you.');
+    }));
+}
+async function mine(name){
+  const snap = await getDocs(query(collection(db,name), where('from','==',me().uid)));
+  return new Set(snap.docs.map(d => d.data().to));
+}
+async function loadMembers(){
+  const box = $('memberList'); box.replaceChildren(el('p','Loading...'));
+  const own = await getDoc(ref('profiles',me().uid));
+  if(!own.exists()){ box.replaceChildren(el('p','Save your profile first.')); return; }
+  const community = own.data().community;
+  const filters = [where('visible','==',true)];
+  if(community !== 'All Communities') filters.push(where('community','in',[community,'All Communities']));
+  const [snap, liked, blocked] = await Promise.all([getDocs(query(collection(db,'profiles'), ...filters, limit(50))), mine('likes'), mine('blocks')]);
+  box.replaceChildren();
+  if(!own.data().visible) box.append(el('p','Your profile is hidden, so others cannot find you. Switch it on in My profile.'));
+  let count = 0;
+  for(const d of snap.docs){
+    if(d.id === me().uid) continue;
+    count++;
+    const p = d.data(), card = profileCard(p);
+    if(blocked.has(d.id)){
+      card.append(button('Unblock', async () => { await deleteDoc(ref('blocks',pair(me().uid,d.id))); await loadMembers(); }));
+    }else{
+      if(liked.has(d.id)) card.append(button('Liked ✓ (undo)', async () => { await deleteDoc(ref('likes',pair(me().uid,d.id))); await loadMembers(); }));
+      else card.append(button('Like 💜', async () => {
+        await setDoc(ref('likes',pair(me().uid,d.id)), {from:me().uid, to:d.id, createdAt:serverTimestamp()});
+        const back = await getDoc(ref('likes',pair(d.id,me().uid)));
+        say(back.exists() ? "It's a match! Open Matches to chat." : 'Liked 💜');
+        await loadMembers();
+      }));
+      safetyButtons(card, d.id, p.name, loadMembers);
+    }
+    box.append(card);
+  }
+  if(!count) box.append(el('p','No members to show yet.'));
+}
+async function loadMatches(){
+  const box = $('matchList'); box.replaceChildren(el('p','Loading...'));
+  const [liked, blocked] = await Promise.all([mine('likes'), mine('blocks')]);
+  box.replaceChildren();
+  for(const uid of liked){
+    if(blocked.has(uid)) continue;
+    if(!(await getDoc(ref('likes',pair(uid,me().uid)))).exists()) continue;
+    let name = 'Member';
+    try{ const s = await getDoc(ref('profiles',uid)); if(s.exists()) name = s.data().name; }catch(e){ console.warn(e); }
+    const card = el('div','','card');
+    card.append(el('b',name), el('br'), button('Chat', () => openChat(uid,name)));
+    safetyButtons(card, uid, name, loadMatches);
+    box.append(card);
+  }
+  if(!box.children.length) box.append(el('p','No matches yet.'));
+}
+const messagesOf = uid => collection(db,'chats',[me().uid,uid].sort().join('_'),'messages');
+function openChat(uid, name){
+  say(''); closeChat(); show('chatView'); chatWith = uid;
+  $('chatName').textContent = name;
+  $('ice').replaceChildren(...['What makes you smile?','Favourite movie?','Your dream trip?'].map(q => button(q, () => { $('chatText').value = q; })));
+  stopChat = onSnapshot(query(messagesOf(uid), orderBy('createdAt','desc'), limit(100)), snap => {
+    $('msgs').replaceChildren(...snap.docs.map(d => el('p', d.data().text, d.data().from===me().uid?'mine':'')).reverse());
+    $('msgs').scrollTop = $('msgs').scrollHeight;
+  }, e => { console.error(e); say(errMsg(e)); });
+}
+window.sendMessage = safe(async () => {
+  const text = val('chatText').trim();
+  if(!text || !chatWith) return;
+  $('chatText').value = '';
+  try{ await addDoc(messagesOf(chatWith), {from:me().uid, text, createdAt:serverTimestamp()}); }
+  catch(e){ $('chatText').value = text; throw e; }
+});
+
+window.deleteAccount = safe(async () => {
+  const user = me(), password = val('delPassword');
+  if(!password){ say('Enter your password to delete the account.'); return; }
+  if(!confirm('Delete your account permanently?')) return;
+  await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+  if(user.emailVerified){
+    const liked = await mine('likes');
+    for(const uid of liked){
+      try{
+        const snap = await getDocs(query(messagesOf(uid), where('from','==',user.uid)));
+        for(const m of snap.docs) await deleteDoc(m.ref);
+      }catch(e){ console.warn(e); } // no chat with this person
+      await deleteDoc(ref('likes',pair(user.uid,uid)));
+    }
+    for(const uid of await mine('blocks')) await deleteDoc(ref('blocks',pair(user.uid,uid)));
+  }
+  await deleteDoc(ref('profiles',user.uid));
+  await deleteDoc(ref('users',user.uid));
+  await deleteUser(user);
+  $('delPassword').value = '';
+  toast('Your account has been deleted.');
+});
+
+if (ready) onAuthStateChanged(auth, safe(async user => {
+  $('homeScreen').hidden = !user;
+  closeChat(); show('profileView'); say('');
+  fillForm({}); $('memberList').replaceChildren(); $('matchList').replaceChildren(); $('delPassword').value = '';
+  $('verifyBox').hidden = !user || user.emailVerified;
+  $('homeTitle').textContent = 'Welcome 💜';
+  $('homeInfo').textContent = user ? user.email : '';
+  if(user) await loadProfile(user);
+}));
+window.logoutUser = safe(() => signOut(auth));
+window.sendVerify = safe(async () => { await sendEmailVerification(me()); say('Email sent. Check Inbox and Spam.'); });
+window.checkVerified = safe(async () => {
+  await me().reload();
+  if(!me().emailVerified){ say('Not verified yet. Open the link in the email first.'); return; }
+  await me().getIdToken(true);
+  $('verifyBox').hidden = true; say('Email verified ✅');
+});
+window.forgotPassword = async function(){
+  const email = val('loginEmail').trim();
+  if(!emailOk(email)){ toast('Type your email above, then tap Forgot password.'); return; }
+  try{ await sendPasswordResetEmail(auth, email); toast('If this email is registered, a reset link has been sent. Check Spam too.'); }
+  catch(e){ console.error(e); toast(errMsg(e)); }
+};
 window.registerDemo = async function(){
   const name = val('name').trim(), age = Number(val('age')), email = val('email').trim(), password = val('password'), community = val('communitySelect');
   if(!name||!age||!email||!password||!community){toast('Please fill all fields and choose a community.');return}
-  if(age<18){toast('MingleMate is for adults aged 18 and above.');return}
+  if(!Number.isInteger(age)||age<18){toast('MingleMate is for adults aged 18 and above.');return}
   if(password.length<8){toast('Password must be at least 8 characters.');return}
   if(!emailOk(email)){toast('Please enter a valid email address.');return}
-  if(!ready){toast('Firebase config is not added yet.');return}
   try{
     const cred = await createUserWithEmailAndPassword(auth, email, password);
-    await setDoc(doc(db,'users',cred.user.uid),{name,age,community,email,createdAt:serverTimestamp()});
-    toast('Welcome to MingleMate, '+name+'! 💜');
-  }catch(e){ console.error(e); toast(errMsg(e)); }
+    await setDoc(ref('users',cred.user.uid),{name,age,community,email:cred.user.email,createdAt:serverTimestamp()});
+    sendEmailVerification(cred.user).catch(e=>console.error(e));
+  }catch(e){ console.error(e); toast(errMsg(e)); say(errMsg(e)); }
 };
-
 window.loginDemo = async function(){
   const email = val('loginEmail').trim(), password = val('loginPassword');
   if(!email||!password){toast('Please enter your email and password.');return}
   if(!emailOk(email)){toast('Please enter a valid email address.');return}
-  if(!ready){toast('Firebase config is not added yet.');return}
-  try{
-    const cred = await signInWithEmailAndPassword(auth, email, password);
-    toast('Welcome back! 💜');
-  }catch(e){ toast(errMsg(e)); }
+  try{ await signInWithEmailAndPassword(auth, email, password); $('loginPassword').value = ''; }
+  catch(e){ console.error(e); toast(errMsg(e)); }
 };
 </script>
 </body></html>
