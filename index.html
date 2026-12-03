@@ -93,6 +93,14 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 <div id="homeScreen" hidden style="position:fixed;inset:0;z-index:50;background:#1b0a2e;color:#fff;overflow:auto;padding:48px 24px;text-align:center">
 <h2 id="homeTitle">Welcome 💜</h2>
 <p id="homeInfo"></p>
+<p id="homeError" style="color:#ffb4b4"></p>
+<div id="profileForm" hidden style="max-width:360px;margin:16px auto">
+<p>Complete your profile</p>
+<input id="pName" placeholder="Your name" maxlength="50">
+<input id="pAge" type="number" min="18" placeholder="Age (18+)">
+<select id="pCommunity"><option value="">Choose community</option><option>Straight Dating</option><option>Gay Dating</option><option>Lesbian Dating</option><option>Bisexual Dating</option><option>Trans Dating</option><option>All Communities</option></select>
+<button class="btn" type="button" onclick="saveProfile()">Save profile</button>
+</div>
 <p>Chat and video calling are coming soon.</p>
 <button class="btn" type="button" onclick="logoutUser()">Logout</button>
 </div>
@@ -162,23 +170,41 @@ function errMsg(e){
   return m[e.code] || 'Something went wrong. Please try again.';
 }
 
-if (ready) onAuthStateChanged(auth, async user => {
-  const home = document.getElementById('homeScreen');
-  if(!user){ home.hidden = true; return; }
-  home.hidden = false;
-  document.getElementById('homeTitle').textContent = 'Welcome 💜';
-  document.getElementById('homeInfo').textContent = user.email;
+const $ = id => document.getElementById(id);
+function showProfile(d, email){
+  $('homeTitle').textContent = 'Welcome, '+d.name+'! 💜';
+  $('homeInfo').textContent = d.community+' · Age '+d.age+' · '+email;
+  $('profileForm').hidden = true;
+  $('homeError').textContent = '';
+}
+async function loadProfile(user){
   try{
     // a new account's profile may still be saving, so retry once
     let snap = await getDoc(doc(db,'users',user.uid));
     if(!snap.exists()){ await new Promise(r=>setTimeout(r,1500)); snap = await getDoc(doc(db,'users',user.uid)); }
-    if(snap.exists() && auth.currentUser?.uid === user.uid){
-      const d = snap.data();
-      document.getElementById('homeTitle').textContent = 'Welcome, '+d.name+'! 💜';
-      document.getElementById('homeInfo').textContent = d.community+' · '+user.email;
-    }
-  }catch(e){ console.error('Profile load failed', e); }
+    if(auth.currentUser?.uid !== user.uid) return;
+    if(snap.exists()) showProfile(snap.data(), user.email);
+    else $('profileForm').hidden = false;
+  }catch(e){ console.error(e); $('homeError').textContent = 'Profile load error: '+(e.code||e.message); }
+}
+if (ready) onAuthStateChanged(auth, user => {
+  $('homeScreen').hidden = !user;
+  $('profileForm').hidden = true;
+  $('homeError').textContent = '';
+  if(!user) return;
+  $('homeTitle').textContent = 'Welcome 💜';
+  $('homeInfo').textContent = user.email;
+  loadProfile(user);
 });
+window.saveProfile = async function(){
+  const user = auth.currentUser;
+  const name = val('pName').trim(), age = Number(val('pAge')), community = val('pCommunity');
+  if(!name||!community||!Number.isInteger(age)||age<18){ $('homeError').textContent = 'Enter name, age (18+) and community.'; return; }
+  try{
+    await setDoc(doc(db,'users',user.uid),{name,age,community,email:user.email,createdAt:serverTimestamp()});
+    showProfile({name,age,community}, user.email);
+  }catch(e){ console.error(e); $('homeError').textContent = 'Profile save error: '+(e.code||e.message); }
+};
 window.logoutUser = () => signOut(auth);
 
 window.registerDemo = async function(){
