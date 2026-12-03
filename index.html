@@ -154,7 +154,7 @@ const firebaseConfig = {
 
 const ready = !firebaseConfig.apiKey.startsWith("PASTE");
 let auth, db;
-if (ready) { const app = initializeApp(firebaseConfig); auth = getAuth(app); db = getFirestore(app); }
+if (ready) { const app = initializeApp(firebaseConfig); auth = getAuth(app); db = getFirestore(app, "default"); }  // database ID shown in Firebase console
 
 const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const val = id => document.getElementById(id).value;
@@ -178,14 +178,18 @@ function showProfile(d, email){
   $('homeError').textContent = '';
 }
 async function loadProfile(user){
+  $('homeError').textContent = 'Loading profile...';
+  const slow = setTimeout(()=>{ if($('homeError').textContent==='Loading profile...') $('homeError').textContent='Database is not responding.'; }, 12000);
   try{
     // a new account's profile may still be saving, so retry once
     let snap = await getDoc(doc(db,'users',user.uid));
     if(!snap.exists()){ await new Promise(r=>setTimeout(r,1500)); snap = await getDoc(doc(db,'users',user.uid)); }
     if(auth.currentUser?.uid !== user.uid) return;
+    $('homeError').textContent = '';
     if(snap.exists()) showProfile(snap.data(), user.email);
     else $('profileForm').hidden = false;
   }catch(e){ console.error(e); $('homeError').textContent = 'Profile load error: '+(e.code||e.message); }
+  finally{ clearTimeout(slow); }
 }
 if (ready) onAuthStateChanged(auth, user => {
   $('homeScreen').hidden = !user;
