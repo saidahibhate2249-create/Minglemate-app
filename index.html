@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#17052e">
-<title>MingleMate — Find Your Connection</title>
+<title>Choice Dating — One stop solution for all dating</title>
 <style>
 :root{--pink:#ff4fc8;--purple:#8b4dff;--glass:rgba(24,9,48,.78)}
 *{box-sizing:border-box}body{margin:0;background:#100522;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
@@ -48,14 +48,15 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 </style>
 </head>
 <body>
-<header><div class="logo">💜 Mingle<span>Mate</span></div>
+<header><div class="logo">💜 Choice <span>Dating</span></div>
 <select class="lang" id="lang" aria-label="Language" onchange="changeLang()"><option value="en">English</option><option value="mr">मराठी</option><option value="hi">हिन्दी</option></select></header>
+<p style="text-align:center;margin:4px 16px;font-weight:700">One stop solution for all dating</p>
 <main>
 <section class="hero">
 <div class="pill" id="pill">REAL CONNECTIONS · BE YOURSELF</div>
 <h1 id="headline">Your story.<br><span>Your kind of love.</span></h1>
 <p class="sub" id="sub">Meet people who understand you. Choose your community and start a new connection.</p>
-<button class="btn" onclick="showAuth('register')" id="joinBtn">Join MingleMate ✨</button>
+<button class="btn" onclick="showAuth('register')" id="joinBtn">Join Choice Dating ✨</button>
 </section>
 <h2 class="section-title" id="chooseTitle">Choose your community 💗</h2>
 <section class="grid">
@@ -72,7 +73,7 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 <button type="button" class="tabbtn active" id="registerTab" onclick="showAuth('register')">Create Account</button>
 </div>
 <section class="authpanel" id="loginPanel" hidden>
-<h2>Welcome back 💜</h2><p>Login to continue your MingleMate journey.</p>
+<h2>Welcome back 💜</h2><p>Login to continue your Choice Dating journey.</p>
 <input id="loginEmail" type="email" placeholder="Email address" autocomplete="email">
 <input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password">
 <button class="btn" type="button" onclick="loginDemo()">Login</button>
@@ -99,6 +100,7 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 #homeScreen .card{background:#2c1747;border-radius:16px;padding:14px;margin:10px 0;text-align:left;overflow-wrap:anywhere}
 #homeScreen .small{padding:8px 14px;font-size:14px}
 #homeScreen nav{display:flex;flex-wrap:wrap;justify-content:center}
+#homeScreen img.pic{width:140px;height:140px;object-fit:cover;border-radius:16px;margin:4px}
 #msgs{height:45vh;overflow:auto;text-align:left;background:#12061f;border-radius:12px;padding:10px}
 #msgs p{margin:6px 0;padding:8px 12px;border-radius:12px;background:#2c1747;overflow-wrap:anywhere;white-space:pre-wrap}
 #msgs p.mine{background:#6b2fa8;margin-left:20%}
@@ -117,8 +119,13 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 <button class="btn small" type="button" onclick="openView('membersView')">Members</button>
 <button class="btn small" type="button" onclick="openView('matchesView')">Matches</button>
 <button class="btn small" type="button" onclick="openView('settingsView')">Settings</button>
+<button class="btn small" type="button" id="adminBtn" onclick="openView('adminView')" hidden>Admin</button>
 </nav>
 <section class="view" id="profileView">
+<div class="card"><b>Profile photo</b><br>
+<img id="myPhoto" class="pic" alt="Your profile photo" hidden>
+<input id="photoFile" type="file" accept="image/*" onchange="pickPhoto()">
+<p>Choose a photo, then press Save profile.</p></div>
 <input id="pName" placeholder="Your name" maxlength="50">
 <input id="pAge" type="number" min="18" max="120" placeholder="Age (18+)">
 <select id="pCommunity"><option value="">Choose community</option><option>Straight Dating</option><option>Gay Dating</option><option>Lesbian Dating</option><option>Bisexual Dating</option><option>Trans Dating</option><option>All Communities</option></select>
@@ -129,7 +136,14 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 <textarea id="pAbout" rows="3" placeholder="About me" maxlength="300"></textarea>
 <label style="display:block;text-align:left;margin:8px 0"><input id="pVisible" type="checkbox" style="width:auto"> Show my profile to other members</label>
 <button class="btn" type="button" onclick="saveProfile()">Save profile</button>
+<div class="card"><b>Selfie verification</b>
+<p id="verifyStatus"></p>
+<p>Take a selfie showing two fingers ✌️. Only you and the app admin can see it. It is deleted after the admin checks it.</p>
+<input id="selfieFile" type="file" accept="image/*" capture="user">
+<label style="display:block;margin:8px 0"><input id="selfieOk" type="checkbox" style="width:auto"> I agree to send my selfie for verification</label>
+<button class="btn small" type="button" onclick="sendSelfie()">Send selfie</button></div>
 </section>
+<section class="view" id="adminView" hidden><div id="adminList"></div></section>
 <section class="view" id="membersView" hidden><div id="memberList"></div></section>
 <section class="view" id="matchesView" hidden><div id="matchList"></div></section>
 <section class="view" id="chatView" hidden>
@@ -149,7 +163,7 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 <button class="btn" type="button" onclick="deleteAccount()">Delete account</button></div>
 </section>
 </div></div>
-<footer>Made with 💜 · MingleMate</footer><div class="toast" id="toast"></div>
+<footer>Made with 💜 · Choice Dating — One stop solution for all dating</footer><div class="toast" id="toast"></div>
 <script>
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2600)}
 function choose(name){document.getElementById('communitySelect').value=name;showAuth('register');toast(name+' selected 💗')}
@@ -171,15 +185,15 @@ function loginDemo(){
 function registerDemo(){
  const name=document.getElementById('name').value.trim(),age=Number(document.getElementById('age').value),email=document.getElementById('email').value.trim(),password=document.getElementById('password').value,community=document.getElementById('communitySelect').value;
  if(!name||!age||!email||!password||!community){toast('Please fill all fields and choose a community.');return}
- if(age<18){toast('MingleMate is for adults aged 18 and above.');return}
+ if(age<18){toast('Choice Dating is for adults aged 18 and above.');return}
  if(password.length<8){toast('Password must be at least 8 characters.');return}
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('Please enter a valid email address.');return}
  toast('Demo profile ready, '+name+'! 💜 No account has been saved online.');
 }
 function changeLang(){const l=document.getElementById('lang').value;const d={
-en:['REAL CONNECTIONS · BE YOURSELF','Your story.<br><span>Your kind of love.</span>','Meet people who understand you. Choose your community and start a new connection.','Join MingleMate ✨','Choose your community 💗','Create your account 💞','Create your free account and start meeting people.','Create account'],
-mr:['खरी नाती · स्वतःसारखे रहा','तुमची गोष्ट.<br><span>तुमच्या मनासारखं प्रेम.</span>','तुम्हाला समजून घेणाऱ्या लोकांना भेटा. तुमचा समुदाय निवडा आणि नवीन नात्याची सुरुवात करा.','MingleMate मध्ये सामील व्हा ✨','तुमचा समुदाय निवडा 💗','तुमचे खाते तयार करा 💞','मोफत खाते तयार करा आणि नवीन लोकांना भेटा.','खाते तयार करा'],
-hi:['सच्चे रिश्ते · जैसे हैं वैसे रहें','आपकी कहानी।<br><span>आपकी पसंद का प्यार।</span>','आपको समझने वाले लोगों से मिलें। अपना समुदाय चुनें और नई शुरुआत करें।','MingleMate से जुड़ें ✨','अपना समुदाय चुनें 💗','अपना अकाउंट बनाएं 💞','मुफ़्त अकाउंट बनाएं और नए लोगों से मिलें।','अकाउंट बनाएं']}[l];['pill','headline','sub','joinBtn','chooseTitle','regTitle','regText','createBtn'].forEach((id,i)=>document.getElementById(id)[i===1?'innerHTML':'textContent']=d[i])}
+en:['REAL CONNECTIONS · BE YOURSELF','Your story.<br><span>Your kind of love.</span>','Meet people who understand you. Choose your community and start a new connection.','Join Choice Dating ✨','Choose your community 💗','Create your account 💞','Create your free account and start meeting people.','Create account'],
+mr:['खरी नाती · स्वतःसारखे रहा','तुमची गोष्ट.<br><span>तुमच्या मनासारखं प्रेम.</span>','तुम्हाला समजून घेणाऱ्या लोकांना भेटा. तुमचा समुदाय निवडा आणि नवीन नात्याची सुरुवात करा.','Choice Dating मध्ये सामील व्हा ✨','तुमचा समुदाय निवडा 💗','तुमचे खाते तयार करा 💞','मोफत खाते तयार करा आणि नवीन लोकांना भेटा.','खाते तयार करा'],
+hi:['सच्चे रिश्ते · जैसे हैं वैसे रहें','आपकी कहानी।<br><span>आपकी पसंद का प्यार।</span>','आपको समझने वाले लोगों से मिलें। अपना समुदाय चुनें और नई शुरुआत करें।','Choice Dating से जुड़ें ✨','अपना समुदाय चुनें 💗','अपना अकाउंट बनाएं 💞','मुफ़्त अकाउंट बनाएं और नए लोगों से मिलें।','अकाउंट बनाएं']}[l];['pill','headline','sub','joinBtn','chooseTitle','regTitle','regText','createBtn'].forEach((id,i)=>document.getElementById(id)[i===1?'innerHTML':'textContent']=d[i])}
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -224,6 +238,74 @@ function button(text, fn){ const b = el('button', text, 'btn small'); b.type = '
 const me = () => auth.currentUser;
 const ref = (...path) => doc(db, ...path);
 const pair = (a,b) => a+'_'+b;
+const ADMIN = 'choicedating4847@gmail.com';
+const isAdmin = () => me()?.email === ADMIN && me().emailVerified;
+let myPhoto = '';
+function setPhoto(src){ myPhoto = src || ''; $('myPhoto').hidden = !myPhoto; if(myPhoto) $('myPhoto').src = myPhoto; else $('myPhoto').removeAttribute('src'); }
+function picture(src, alt){ const i = el('img','','pic'); i.src = src; i.alt = alt; return i; }
+// shrink to a small JPEG so it fits in the database (this also drops location data)
+async function shrink(file){
+  const url = URL.createObjectURL(file);
+  try{
+    const img = new Image(); img.src = url; await img.decode();
+    const scale = Math.min(1, 480/Math.max(img.width,img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width*scale); c.height = Math.round(img.height*scale);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const out = c.toDataURL('image/jpeg',0.7);
+    if(out.length > 150000) throw new Error('photo too large, try another');
+    return out;
+  }finally{ URL.revokeObjectURL(url); }
+}
+window.pickPhoto = safe(async () => {
+  const f = $('photoFile').files[0];
+  if(!f) return;
+  setPhoto(await shrink(f)); say('Now press Save profile.');
+});
+// the badge counts only while the photo is the same one the admin approved
+async function hasBadge(uid, photo){
+  if(!photo || !me().emailVerified) return false;
+  try{ const s = await getDoc(ref('verified',uid)); return s.exists() && s.data().photo === photo; }
+  catch(e){ console.warn(e); return false; }
+}
+async function loadStatus(){
+  let text = 'Not verified yet.';
+  try{
+    if(await hasBadge(me().uid, myPhoto)) text = 'Verified ✔';
+    else if((await getDoc(ref('selfies',me().uid))).exists()) text = 'Selfie sent. Waiting for admin.';
+  }catch(e){ console.warn(e); }
+  $('verifyStatus').textContent = text;
+}
+window.sendSelfie = safe(async () => {
+  if(!me().emailVerified){ say('Verify your email first.'); return; }
+  const f = $('selfieFile').files[0];
+  const saved = await getDoc(ref('profiles',me().uid));
+  if(!saved.exists() || !saved.data().photo){ say('Add a profile photo and press Save profile first.'); return; }
+  if(!f || !$('selfieOk').checked){ say('Take a selfie and tick the agreement box.'); return; }
+  await setDoc(ref('selfies',me().uid), {selfie:await shrink(f), createdAt:serverTimestamp()});
+  $('selfieFile').value = ''; $('selfieOk').checked = false;
+  say('Selfie sent ✅'); await loadStatus();
+});
+async function loadAdmin(){
+  const box = $('adminList'); box.replaceChildren(el('p','Loading...'));
+  const snap = await getDocs(query(collection(db,'selfies'), limit(20)));
+  box.replaceChildren();
+  for(const d of snap.docs){
+    const prof = await getDoc(ref('profiles',d.id));
+    const p = prof.exists() ? prof.data() : {};
+    const card = el('div','','card');
+    card.append(el('b',(p.name||'Unknown')+', '+(p.age||'?')), el('br'));
+    if(p.photo) card.append(picture(p.photo,'Profile photo'));
+    card.append(picture(d.data().selfie,'Selfie'), el('p','Left: profile photo. Right: selfie with two fingers.'));
+    if(p.photo) card.append(button('Approve ✔', async () => {
+      await setDoc(ref('verified',d.id), {photo:p.photo, createdAt:serverTimestamp()});
+      await deleteDoc(ref('selfies',d.id)); await loadAdmin();
+    }));
+    card.append(button('Reject', async () => { await deleteDoc(ref('selfies',d.id)); await loadAdmin(); }));
+    box.append(card);
+  }
+  if(!snap.docs.length) box.append(el('p','No selfies waiting.'));
+}
 
 let stopChat = null, chatWith = null;
 function closeChat(){ if(stopChat) stopChat(); stopChat = null; chatWith = null; $('msgs').replaceChildren(); }
@@ -237,6 +319,8 @@ window.openView = safe(async id => {
   show(id);
   if(id==='membersView') await loadMembers();
   if(id==='matchesView') await loadMatches();
+  if(id==='adminView') await loadAdmin();
+  if(id==='profileView') await loadStatus();
 });
 
 function fillForm(d){
@@ -244,6 +328,7 @@ function fillForm(d){
   set('pName',d.name); set('pAge',d.age); set('pCommunity',d.community); set('pGender',d.gender);
   set('pCity',d.city); set('pLooking',d.lookingFor||'Dating'); set('pInterests',d.interests); set('pAbout',d.about);
   $('pVisible').checked = d.visible === true;
+  setPhoto(d.photo); $('photoFile').value = '';
 }
 async function loadProfile(user){
   let snap = await getDoc(ref('profiles',user.uid));
@@ -256,16 +341,18 @@ async function loadProfile(user){
   const d = snap.exists() ? snap.data() : {};
   fillForm(d);
   if(d.name) $('homeTitle').textContent = 'Welcome, '+d.name+'! 💜';
+  await loadStatus();
 }
 window.saveProfile = safe(async () => {
   const user = me();
   const text = id => val(id).trim();
   const p = { name:text('pName'), age:Number(val('pAge')), community:val('pCommunity'), gender:text('pGender'),
-    city:text('pCity'), lookingFor:val('pLooking'), interests:text('pInterests'), about:text('pAbout'), visible:$('pVisible').checked };
+    city:text('pCity'), lookingFor:val('pLooking'), interests:text('pInterests'), about:text('pAbout'), visible:$('pVisible').checked, photo:myPhoto };
   if(!p.name||!p.community||!Number.isInteger(p.age)||p.age<18||p.age>120){ say('Enter name, age (18+) and community.'); return; }
   await setDoc(ref('profiles',user.uid), {...p, updatedAt:serverTimestamp()});
   $('homeTitle').textContent = 'Welcome, '+p.name+'! 💜';
   say('Profile saved ✅');
+  await loadStatus();
 });
 
 function profileCard(p){
@@ -308,6 +395,8 @@ async function loadMembers(){
     if(d.id === me().uid) continue;
     count++;
     const p = d.data(), card = profileCard(p);
+    if(p.photo?.startsWith('data:image/jpeg;base64,')) card.prepend(picture(p.photo, p.name), el('br'));
+    if(await hasBadge(d.id, p.photo)) card.prepend(el('div','Verified ✔'));
     if(blocked.has(d.id)){
       card.append(button('Unblock', async () => { await deleteDoc(ref('blocks',pair(me().uid,d.id))); await loadMembers(); }));
     }else{
@@ -374,6 +463,7 @@ window.deleteAccount = safe(async () => {
     }
     for(const uid of await mine('blocks')) await deleteDoc(ref('blocks',pair(user.uid,uid)));
   }
+  if(user.emailVerified){ await deleteDoc(ref('selfies',user.uid)); await deleteDoc(ref('verified',user.uid)); }
   await deleteDoc(ref('profiles',user.uid));
   await deleteDoc(ref('users',user.uid));
   await deleteUser(user);
@@ -385,6 +475,8 @@ if (ready) onAuthStateChanged(auth, safe(async user => {
   $('homeScreen').hidden = !user;
   closeChat(); show('profileView'); say('');
   fillForm({}); $('memberList').replaceChildren(); $('matchList').replaceChildren(); $('delPassword').value = '';
+  $('adminList').replaceChildren(); $('selfieFile').value = ''; $('selfieOk').checked = false; $('verifyStatus').textContent = '';
+  $('adminBtn').hidden = !user || !isAdmin();
   $('verifyBox').hidden = !user || user.emailVerified;
   $('homeTitle').textContent = 'Welcome 💜';
   $('homeInfo').textContent = user ? user.email : '';
@@ -396,7 +488,7 @@ window.checkVerified = safe(async () => {
   await me().reload();
   if(!me().emailVerified){ say('Not verified yet. Open the link in the email first.'); return; }
   await me().getIdToken(true);
-  $('verifyBox').hidden = true; say('Email verified ✅');
+  $('verifyBox').hidden = true; $('adminBtn').hidden = !isAdmin(); say('Email verified ✅');
 });
 window.forgotPassword = async function(){
   const email = val('loginEmail').trim();
@@ -407,7 +499,7 @@ window.forgotPassword = async function(){
 window.registerDemo = async function(){
   const name = val('name').trim(), age = Number(val('age')), email = val('email').trim(), password = val('password'), community = val('communitySelect');
   if(!name||!age||!email||!password||!community){toast('Please fill all fields and choose a community.');return}
-  if(!Number.isInteger(age)||age<18){toast('MingleMate is for adults aged 18 and above.');return}
+  if(!Number.isInteger(age)||age<18){toast('Choice Dating is for adults aged 18 and above.');return}
   if(password.length<8){toast('Password must be at least 8 characters.');return}
   if(!emailOk(email)){toast('Please enter a valid email address.');return}
   try{
