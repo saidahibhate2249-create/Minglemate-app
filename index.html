@@ -90,6 +90,12 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 <div class="note" id="note">Chat and video calling are coming soon.</div>
 </section>
 </main>
+<div id="homeScreen" hidden style="position:fixed;inset:0;z-index:50;background:#1b0a2e;color:#fff;overflow:auto;padding:48px 24px;text-align:center">
+<h2 id="homeTitle">Welcome 💜</h2>
+<p id="homeInfo"></p>
+<p>Chat and video calling are coming soon.</p>
+<button class="btn" type="button" onclick="logoutUser()">Logout</button>
+</div>
 <footer>Made with 💜 · MingleMate</footer><div class="toast" id="toast"></div>
 <script>
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2600)}
@@ -124,7 +130,7 @@ hi:['सच्चे रिश्ते · जैसे हैं वैसे �
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,doc,setDoc,getDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ====== PASTE YOUR firebaseConfig HERE ======
@@ -156,6 +162,25 @@ function errMsg(e){
   return m[e.code] || 'Something went wrong. Please try again.';
 }
 
+if (ready) onAuthStateChanged(auth, async user => {
+  const home = document.getElementById('homeScreen');
+  if(!user){ home.hidden = true; return; }
+  home.hidden = false;
+  document.getElementById('homeTitle').textContent = 'Welcome 💜';
+  document.getElementById('homeInfo').textContent = user.email;
+  try{
+    // a new account's profile may still be saving, so retry once
+    let snap = await getDoc(doc(db,'users',user.uid));
+    if(!snap.exists()){ await new Promise(r=>setTimeout(r,1500)); snap = await getDoc(doc(db,'users',user.uid)); }
+    if(snap.exists() && auth.currentUser?.uid === user.uid){
+      const d = snap.data();
+      document.getElementById('homeTitle').textContent = 'Welcome, '+d.name+'! 💜';
+      document.getElementById('homeInfo').textContent = d.community+' · '+user.email;
+    }
+  }catch(e){ console.error('Profile load failed', e); }
+});
+window.logoutUser = () => signOut(auth);
+
 window.registerDemo = async function(){
   const name = val('name').trim(), age = Number(val('age')), email = val('email').trim(), password = val('password'), community = val('communitySelect');
   if(!name||!age||!email||!password||!community){toast('Please fill all fields and choose a community.');return}
@@ -167,7 +192,7 @@ window.registerDemo = async function(){
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await setDoc(doc(db,'users',cred.user.uid),{name,age,community,email,createdAt:serverTimestamp()});
     toast('Welcome to MingleMate, '+name+'! 💜');
-  }catch(e){ toast(errMsg(e)); }
+  }catch(e){ console.error(e); toast(errMsg(e)); }
 };
 
 window.loginDemo = async function(){
@@ -177,8 +202,7 @@ window.loginDemo = async function(){
   if(!ready){toast('Firebase config is not added yet.');return}
   try{
     const cred = await signInWithEmailAndPassword(auth, email, password);
-    const snap = await getDoc(doc(db,'users',cred.user.uid));
-    toast('Welcome back'+(snap.exists()?', '+snap.data().name:'')+'! 💜');
+    toast('Welcome back! 💜');
   }catch(e){ toast(errMsg(e)); }
 };
 </script>
