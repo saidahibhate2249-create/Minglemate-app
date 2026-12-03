@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#17052e">
-<title>Choice Dating — One stop solution for all dating</title>
+<title>Choice Dating App — One Stop Solution for all dating</title>
 <style>
 :root{--pink:#ff4fc8;--purple:#8b4dff;--glass:rgba(24,9,48,.78)}
 *{box-sizing:border-box}body{margin:0;background:#100522;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
@@ -48,15 +48,15 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 </style>
 </head>
 <body>
-<header><div class="logo">💜 Choice <span>Dating</span></div>
+<header><div class="logo">💜 Choice <span>Dating</span> App</div>
 <select class="lang" id="lang" aria-label="Language" onchange="changeLang()"><option value="en">English</option><option value="mr">मराठी</option><option value="hi">हिन्दी</option></select></header>
-<p style="text-align:center;margin:4px 16px;font-weight:700">One stop solution for all dating</p>
+<p style="text-align:center;margin:4px 16px;font-weight:700">One Stop Solution for all dating</p>
 <main>
 <section class="hero">
 <div class="pill" id="pill">REAL CONNECTIONS · BE YOURSELF</div>
 <h1 id="headline">Your story.<br><span>Your kind of love.</span></h1>
 <p class="sub" id="sub">Meet people who understand you. Choose your community and start a new connection.</p>
-<button class="btn" onclick="showAuth('register')" id="joinBtn">Join Choice Dating ✨</button>
+<button class="btn" onclick="showAuth('register')" id="joinBtn">Join Choice Dating App ✨</button>
 </section>
 <h2 class="section-title" id="chooseTitle">Choose your community 💗</h2>
 <section class="grid">
@@ -73,7 +73,7 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 <button type="button" class="tabbtn active" id="registerTab" onclick="showAuth('register')">Create Account</button>
 </div>
 <section class="authpanel" id="loginPanel" hidden>
-<h2>Welcome back 💜</h2><p>Login to continue your Choice Dating journey.</p>
+<h2>Welcome back 💜</h2><p>Login to continue your Choice Dating App journey.</p>
 <input id="loginEmail" type="email" placeholder="Email address" autocomplete="email">
 <input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password">
 <button class="btn" type="button" onclick="loginDemo()">Login</button>
@@ -89,7 +89,7 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 <input id="password" type="password" placeholder="Create password (8+ characters)" autocomplete="new-password">
 <select id="communitySelect"><option value="">Choose community</option><option>Straight Dating</option><option>Gay Dating</option><option>Lesbian Dating</option><option>Bisexual Dating</option><option>Trans Dating</option><option>All Communities</option></select>
 <button class="btn" onclick="registerDemo()" id="createBtn">Create account</button>
-<div class="note" id="note">Chat and video calling are coming soon.</div>
+<div class="note" id="note">Chat, audio and video calls work after you match.</div>
 </section>
 </main>
 <style>
@@ -101,6 +101,10 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 #homeScreen .small{padding:8px 14px;font-size:14px}
 #homeScreen nav{display:flex;flex-wrap:wrap;justify-content:center}
 #homeScreen img.pic{width:140px;height:140px;object-fit:cover;border-radius:16px;margin:4px}
+#callBox{position:fixed;inset:0;z-index:50;background:#0d0320;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px}
+#remoteVid{width:100%;max-height:70vh;background:#000;border-radius:14px}#remoteVid.aud{height:1px;opacity:0}
+#localVid{position:absolute;right:14px;top:14px;width:30vw;max-width:130px;border-radius:12px;background:#000}
+#incoming{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:60;background:#2c1747;border:1px solid #ff6bd6;border-radius:16px;padding:14px;text-align:center;width:90%;max-width:360px}
 #msgs{height:45vh;overflow:auto;text-align:left;background:#12061f;border-radius:12px;padding:10px}
 #msgs p{margin:6px 0;padding:8px 12px;border-radius:12px;background:#2c1747;overflow-wrap:anywhere;white-space:pre-wrap}
 #msgs p.mine{background:#6b2fa8;margin-left:20%}
@@ -148,6 +152,8 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 <section class="view" id="matchesView" hidden><div id="matchList"></div></section>
 <section class="view" id="chatView" hidden>
 <h3 id="chatName"></h3>
+<button class="btn small" type="button" onclick="startCall('audio')">📞 Audio call</button>
+<button class="btn small" type="button" onclick="startCall('video')">🎥 Video call</button>
 <div id="msgs"></div>
 <div id="ice"></div>
 <input id="chatText" placeholder="Type a message" maxlength="500">
@@ -155,7 +161,7 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 </section>
 <section class="view" id="settingsView" hidden>
 <div class="card"><b>Privacy</b>
-<p>Your email is never shown to other members. Your profile is visible only if you switch it on. Chat works only after both people like each other. Messages are stored in our database and are not end to end encrypted. Reports are reviewed by the app owner.</p>
+<p>Your email is never shown to other members. Your profile is visible only if you switch it on. Chat works only after both people like each other. Calls are peer to peer and are not recorded. Messages are stored in our database and are not end to end encrypted. Reports are reviewed by the app owner.</p>
 <p><b>Stay safe:</b> never send money, OTPs or private photos. Meet first in a public place.</p></div>
 <button class="btn" type="button" onclick="logoutUser()">Logout</button>
 <div class="card"><b>Delete my account</b>
@@ -163,7 +169,9 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 <button class="btn" type="button" onclick="deleteAccount()">Delete account</button></div>
 </section>
 </div></div>
-<footer>Made with 💜 · Choice Dating — One stop solution for all dating</footer><div class="toast" id="toast"></div>
+<footer>Made with 💜 · Choice Dating App — One Stop Solution for all dating</footer><div id="callBox" hidden><video id="remoteVid" autoplay playsinline></video><video id="localVid" autoplay playsinline muted></video><div id="callStatus"></div><button class="btn" type="button" onclick="hangUp()">End call</button></div>
+<div id="incoming" hidden><b id="inName"></b><div id="inType"></div><button class="btn small" type="button" onclick="answerCall()">Accept</button> <button class="btn small" type="button" onclick="declineCall()">Decline</button></div>
+<div class="toast" id="toast"></div>
 <script>
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.style.display='none',2600)}
 function choose(name){document.getElementById('communitySelect').value=name;showAuth('register');toast(name+' selected 💗')}
@@ -185,20 +193,20 @@ function loginDemo(){
 function registerDemo(){
  const name=document.getElementById('name').value.trim(),age=Number(document.getElementById('age').value),email=document.getElementById('email').value.trim(),password=document.getElementById('password').value,community=document.getElementById('communitySelect').value;
  if(!name||!age||!email||!password||!community){toast('Please fill all fields and choose a community.');return}
- if(age<18){toast('Choice Dating is for adults aged 18 and above.');return}
+ if(age<18){toast('Choice Dating App is for adults aged 18 and above.');return}
  if(password.length<8){toast('Password must be at least 8 characters.');return}
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('Please enter a valid email address.');return}
  toast('Demo profile ready, '+name+'! 💜 No account has been saved online.');
 }
 function changeLang(){const l=document.getElementById('lang').value;const d={
-en:['REAL CONNECTIONS · BE YOURSELF','Your story.<br><span>Your kind of love.</span>','Meet people who understand you. Choose your community and start a new connection.','Join Choice Dating ✨','Choose your community 💗','Create your account 💞','Create your free account and start meeting people.','Create account'],
-mr:['खरी नाती · स्वतःसारखे रहा','तुमची गोष्ट.<br><span>तुमच्या मनासारखं प्रेम.</span>','तुम्हाला समजून घेणाऱ्या लोकांना भेटा. तुमचा समुदाय निवडा आणि नवीन नात्याची सुरुवात करा.','Choice Dating मध्ये सामील व्हा ✨','तुमचा समुदाय निवडा 💗','तुमचे खाते तयार करा 💞','मोफत खाते तयार करा आणि नवीन लोकांना भेटा.','खाते तयार करा'],
-hi:['सच्चे रिश्ते · जैसे हैं वैसे रहें','आपकी कहानी।<br><span>आपकी पसंद का प्यार।</span>','आपको समझने वाले लोगों से मिलें। अपना समुदाय चुनें और नई शुरुआत करें।','Choice Dating से जुड़ें ✨','अपना समुदाय चुनें 💗','अपना अकाउंट बनाएं 💞','मुफ़्त अकाउंट बनाएं और नए लोगों से मिलें।','अकाउंट बनाएं']}[l];['pill','headline','sub','joinBtn','chooseTitle','regTitle','regText','createBtn'].forEach((id,i)=>document.getElementById(id)[i===1?'innerHTML':'textContent']=d[i])}
+en:['REAL CONNECTIONS · BE YOURSELF','Your story.<br><span>Your kind of love.</span>','Meet people who understand you. Choose your community and start a new connection.','Join Choice Dating App ✨','Choose your community 💗','Create your account 💞','Create your free account and start meeting people.','Create account'],
+mr:['खरी नाती · स्वतःसारखे रहा','तुमची गोष्ट.<br><span>तुमच्या मनासारखं प्रेम.</span>','तुम्हाला समजून घेणाऱ्या लोकांना भेटा. तुमचा समुदाय निवडा आणि नवीन नात्याची सुरुवात करा.','Choice Dating App मध्ये सामील व्हा ✨','तुमचा समुदाय निवडा 💗','तुमचे खाते तयार करा 💞','मोफत खाते तयार करा आणि नवीन लोकांना भेटा.','खाते तयार करा'],
+hi:['सच्चे रिश्ते · जैसे हैं वैसे रहें','आपकी कहानी।<br><span>आपकी पसंद का प्यार।</span>','आपको समझने वाले लोगों से मिलें। अपना समुदाय चुनें और नई शुरुआत करें।','Choice Dating App से जुड़ें ✨','अपना समुदाय चुनें 💗','अपना अकाउंट बनाएं 💞','मुफ़्त अकाउंट बनाएं और नए लोगों से मिलें।','अकाउंट बनाएं']}[l];['pill','headline','sub','joinBtn','chooseTitle','regTitle','regText','createBtn'].forEach((id,i)=>document.getElementById(id)[i===1?'innerHTML':'textContent']=d[i])}
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,sendPasswordResetEmail,sendEmailVerification,reauthenticateWithCredential,EmailAuthProvider,deleteUser} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,setDoc,getDoc,getDocs,addDoc,deleteDoc,collection,query,where,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,setDoc,getDoc,getDocs,addDoc,deleteDoc,updateDoc,collection,query,where,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ====== PASTE YOUR firebaseConfig HERE ======
 const firebaseConfig = {
@@ -447,6 +455,90 @@ window.sendMessage = safe(async () => {
   catch(e){ $('chatText').value = text; throw e; }
 });
 
+// ===== audio / video calls (WebRTC, signalling through Firestore) =====
+const RTC = {iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+let pc = null, localStream = null, callRef = null, callUnsubs = [], callTimer = null, pend = [], incoming = null, stopRing = null;
+function addCand(c){ if(pc?.remoteDescription) pc.addIceCandidate(c).catch(console.warn); else pend.push(c); }
+async function flushCand(){ for(const c of pend.splice(0)) await pc.addIceCandidate(c).catch(console.warn); }
+function endCallLocal(){
+  callUnsubs.forEach(u => u()); callUnsubs = []; clearTimeout(callTimer);
+  if(pc) pc.close(); pc = null; pend = [];
+  if(localStream) localStream.getTracks().forEach(t => t.stop()); localStream = null;
+  $('remoteVid').srcObject = null; $('localVid').srcObject = null; $('callBox').hidden = true; callRef = null;
+}
+async function setupPeer(type){
+  try{ localStream = await navigator.mediaDevices.getUserMedia({audio:true, video:type==='video'}); }
+  catch(e){ throw new Error('Allow microphone'+(type==='video'?' and camera':'')+' access to call.'); }
+  $('localVid').srcObject = localStream; $('localVid').style.display = type==='video' ? '' : 'none';
+  $('remoteVid').classList.toggle('aud', type!=='video');
+  $('callStatus').textContent = ''; $('callBox').hidden = false;
+  pc = new RTCPeerConnection(RTC);
+  localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+  pc.ontrack = e => { $('remoteVid').srcObject = e.streams[0]; };
+  pc.onicecandidate = e => { if(e.candidate) addDoc(collection(callRef,'candidates'), {from:me().uid, c:e.candidate.toJSON()}).catch(console.warn); };
+  pc.onconnectionstatechange = () => { if(pc && pc.connectionState==='connected') $('callStatus').textContent = 'Connected ✅'; };
+  callUnsubs.push(onSnapshot(collection(callRef,'candidates'), s => s.docChanges().forEach(ch => {
+    if(ch.type==='added' && ch.doc.data().from !== me().uid) addCand(ch.doc.data().c);
+  })));
+}
+function watchEnd(){
+  callUnsubs.push(onSnapshot(callRef, s => {
+    const d = s.data(); if(!d) return;
+    if(d.status==='declined' || d.status==='ended'){ say(d.status==='declined' ? 'Call declined.' : 'Call ended.'); endCallLocal(); }
+  }));
+}
+window.startCall = safe(async type => {
+  if(!chatWith || pc) return;
+  if(!me().emailVerified){ say('Verify your email first.'); return; }
+  callRef = doc(collection(db,'calls'));
+  try{
+    await setupPeer(type);
+    const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+    await setDoc(callRef, {from:me().uid, to:chatWith, type, status:'ringing', offer:{type:offer.type, sdp:offer.sdp}, createdAt:serverTimestamp()});
+  }catch(e){ endCallLocal(); throw e; }
+  $('callStatus').textContent = 'Calling…';
+  watchEnd();
+  callUnsubs.push(onSnapshot(callRef, safe(async s => {
+    const d = s.data();
+    if(d?.answer && pc && !pc.currentRemoteDescription){ await pc.setRemoteDescription(d.answer); await flushCand(); }
+  })));
+  callTimer = setTimeout(() => { if(pc && pc.connectionState!=='connected'){ say('No answer.'); hangUp(); } }, 45000);
+});
+window.hangUp = async () => {
+  if(callRef) { try{ await updateDoc(callRef, {status:'ended'}); }catch(e){ console.warn(e); } }
+  endCallLocal();
+};
+window.answerCall = safe(async () => {
+  if(!incoming || pc) return;
+  const {id, d} = incoming; $('incoming').hidden = true; incoming = null;
+  callRef = doc(db,'calls',id);
+  try{
+    await setupPeer(d.type);
+    await pc.setRemoteDescription(d.offer); await flushCand();
+    const ans = await pc.createAnswer(); await pc.setLocalDescription(ans);
+    await updateDoc(callRef, {answer:{type:ans.type, sdp:ans.sdp}, status:'active'});
+  }catch(e){ endCallLocal(); throw e; }
+  watchEnd();
+});
+window.declineCall = safe(async () => {
+  if(!incoming) return;
+  const id = incoming.id; $('incoming').hidden = true; incoming = null;
+  await updateDoc(doc(db,'calls',id), {status:'declined'});
+});
+function watchCalls(user){
+  if(stopRing){ stopRing(); stopRing = null; } $('incoming').hidden = true; incoming = null;
+  if(!user || !user.emailVerified) return;
+  stopRing = onSnapshot(query(collection(db,'calls'), where('to','==',user.uid), where('status','==','ringing')), safe(async snap => {
+    const hit = snap.docs.find(x => { const t = x.data().createdAt; return !t || Date.now() - t.toMillis() < 60000; });
+    if(!hit || pc){ if(!hit) { $('incoming').hidden = true; incoming = null; } return; }
+    const d = hit.data(); let name = 'Someone';
+    try{ const p = await getDoc(ref('profiles', d.from)); if(p.exists()) name = p.data().name; }catch(e){ console.warn(e); }
+    incoming = {id:hit.id, d};
+    $('inName').textContent = name+' is calling you'; $('inType').textContent = d.type==='video' ? '🎥 Video call' : '📞 Audio call';
+    $('incoming').hidden = false;
+  }), e => console.warn(e));
+}
+
 window.deleteAccount = safe(async () => {
   const user = me(), password = val('delPassword');
   if(!password){ say('Enter your password to delete the account.'); return; }
@@ -480,6 +572,7 @@ if (ready) onAuthStateChanged(auth, safe(async user => {
   $('verifyBox').hidden = !user || user.emailVerified;
   $('homeTitle').textContent = 'Welcome 💜';
   $('homeInfo').textContent = user ? user.email : '';
+  endCallLocal(); watchCalls(user);
   if(user) await loadProfile(user);
 }));
 window.logoutUser = safe(() => signOut(auth));
@@ -488,7 +581,7 @@ window.checkVerified = safe(async () => {
   await me().reload();
   if(!me().emailVerified){ say('Not verified yet. Open the link in the email first.'); return; }
   await me().getIdToken(true);
-  $('verifyBox').hidden = true; $('adminBtn').hidden = !isAdmin(); say('Email verified ✅');
+  $('verifyBox').hidden = true; $('adminBtn').hidden = !isAdmin(); watchCalls(me()); say('Email verified ✅');
 });
 window.forgotPassword = async function(){
   const email = val('loginEmail').trim();
@@ -499,7 +592,7 @@ window.forgotPassword = async function(){
 window.registerDemo = async function(){
   const name = val('name').trim(), age = Number(val('age')), email = val('email').trim(), password = val('password'), community = val('communitySelect');
   if(!name||!age||!email||!password||!community){toast('Please fill all fields and choose a community.');return}
-  if(!Number.isInteger(age)||age<18){toast('Choice Dating is for adults aged 18 and above.');return}
+  if(!Number.isInteger(age)||age<18){toast('Choice Dating App is for adults aged 18 and above.');return}
   if(password.length<8){toast('Password must be at least 8 characters.');return}
   if(!emailOk(email)){toast('Please enter a valid email address.');return}
   try{
