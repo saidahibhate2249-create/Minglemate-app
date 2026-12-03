@@ -456,7 +456,13 @@ window.sendMessage = safe(async () => {
 });
 
 // ===== audio / video calls (WebRTC, signalling through Firestore) =====
-const RTC = {iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+// Optional: paste your Metered TURN credentials URL here (see instructions). Empty = STUN only.
+const TURN_API = '';
+async function getIce(){
+  const list = [{urls:'stun:stun.l.google.com:19302'}];
+  if(TURN_API){ try{ const r = await fetch(TURN_API); if(r.ok) list.push(...await r.json()); }catch(e){ console.warn('TURN fetch failed', e); } }
+  return {iceServers:list};
+}
 let pc = null, localStream = null, callRef = null, callUnsubs = [], callTimer = null, pend = [], incoming = null, stopRing = null;
 function addCand(c){ if(pc?.remoteDescription) pc.addIceCandidate(c).catch(console.warn); else pend.push(c); }
 async function flushCand(){ for(const c of pend.splice(0)) await pc.addIceCandidate(c).catch(console.warn); }
@@ -469,14 +475,20 @@ function endCallLocal(){
 async function setupPeer(type){
   try{ localStream = await navigator.mediaDevices.getUserMedia({audio:true, video:type==='video'}); }
   catch(e){ throw new Error('Allow microphone'+(type==='video'?' and camera':'')+' access to call.'); }
-  $('localVid').srcObject = localStream; $('localVid').style.display = type==='video' ? '' : 'none';
+  $('localVid').srcObject = localStream; $('localVid').play().catch(()=>{}); $('localVid').style.display = type==='video' ? '' : 'none';
   $('remoteVid').classList.toggle('aud', type!=='video');
   $('callStatus').textContent = ''; $('callBox').hidden = false;
-  pc = new RTCPeerConnection(RTC);
+  pc = new RTCPeerConnection(await getIce());
   localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-  pc.ontrack = e => { $('remoteVid').srcObject = e.streams[0]; };
+  pc.ontrack = e => { $('remoteVid').srcObject = e.streams[0]; $('remoteVid').play().catch(()=>{}); };
   pc.onicecandidate = e => { if(e.candidate) addDoc(collection(callRef,'candidates'), {from:me().uid, c:e.candidate.toJSON()}).catch(console.warn); };
-  pc.onconnectionstatechange = () => { if(pc && pc.connectionState==='connected') $('callStatus').textContent = 'Connected ✅'; };
+  pc.onconnectionstatechange = () => {
+    if(!pc) return; const st = pc.connectionState;
+    if(st==='connected') $('callStatus').textContent = 'Connected ✅';
+    else if(st==='connecting') $('callStatus').textContent = 'Connecting…';
+    else if(st==='disconnected') $('callStatus').textContent = 'Connection lost…';
+    else if(st==='failed') $('callStatus').textContent = 'Could not connect. This network blocks direct calls (a TURN server is needed).';
+  };
   callUnsubs.push(onSnapshot(collection(callRef,'candidates'), s => s.docChanges().forEach(ch => {
     if(ch.type==='added' && ch.doc.data().from !== me().uid) addCand(ch.doc.data().c);
   })));
@@ -519,6 +531,7 @@ window.answerCall = safe(async () => {
     const ans = await pc.createAnswer(); await pc.setLocalDescription(ans);
     await updateDoc(callRef, {answer:{type:ans.type, sdp:ans.sdp}, status:'active'});
   }catch(e){ endCallLocal(); throw e; }
+  $('callStatus').textContent = 'Connecting…';
   watchEnd();
 });
 window.declineCall = safe(async () => {
