@@ -493,8 +493,9 @@ window.startCall = safe(async type => {
   callRef = doc(collection(db,'calls'));
   try{
     await setupPeer(type);
-    const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+    const offer = await pc.createOffer();
     await setDoc(callRef, {from:me().uid, to:chatWith, type, status:'ringing', offer:{type:offer.type, sdp:offer.sdp}, createdAt:serverTimestamp()});
+    await pc.setLocalDescription(offer); // candidates start only now, after the call document exists
   }catch(e){ endCallLocal(); throw e; }
   $('callStatus').textContent = 'Calling…';
   watchEnd();
