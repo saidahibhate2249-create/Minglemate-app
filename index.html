@@ -148,7 +148,11 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 <label style="display:block;margin:8px 0"><input id="selfieOk" type="checkbox" style="width:auto"> I agree to send my selfie for verification</label>
 <button class="btn small" type="button" onclick="sendSelfie()">Send selfie</button></div>
 </section>
-<section class="view" id="adminView" hidden><div id="adminList"></div></section>
+<section class="view" id="adminView" hidden><button class="btn small" type="button" onclick="adminTab('selfies')">Selfies</button>
+<button class="btn small" type="button" onclick="adminTab('profiles')">All profiles</button>
+<button class="btn small" type="button" onclick="adminTab('reports')">Reports</button>
+<button class="btn small" type="button" onclick="adminTab()">Refresh 🔄</button>
+<button class="btn small" type="button" onclick="logoutUser()">Logout</button><div id="adminList"></div></section>
 <section class="view" id="membersView" hidden><div id="memberList"></div></section>
 <section class="view" id="matchesView" hidden><div id="matchList"></div></section>
 <section class="view" id="chatView" hidden>
@@ -162,7 +166,7 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 </section>
 <section class="view" id="settingsView" hidden>
 <div class="card"><b>Privacy</b>
-<p>Your email is never shown to other members. Your profile is visible only if you switch it on. Chat works only after both people like each other. Calls are peer to peer and are not recorded. Messages are stored in our database and are not end to end encrypted. Reports are reviewed by the app owner.</p>
+<p>Your email is never shown to other members. Your profile is visible only if you switch it on. Chat works only after both people like each other. Calls are peer to peer and are not recorded. Messages are stored in our database and are not end to end encrypted. If you report a member, the admin can read your chat with that member to check the report; the admin cannot open any other chat. Reports are reviewed by the app owner.</p>
 <p><b>Stay safe:</b> never send money, OTPs or private photos. Meet first in a public place.</p></div>
 <button class="btn" type="button" onclick="logoutUser()">Logout</button>
 <div class="card"><b>Delete my account</b>
@@ -328,7 +332,7 @@ window.openView = safe(async id => {
   show(id);
   if(id==='membersView') await loadMembers();
   if(id==='matchesView') await loadMatches();
-  if(id==='adminView') await loadAdmin();
+  if(id==='adminView'){ await me().getIdToken(true); await loadAdmin(); } // fresh token so the verified email counts
   if(id==='profileView') await loadStatus();
 });
 
@@ -379,9 +383,12 @@ function safetyButtons(card, uid, name, after){
       say(name+' blocked.'); await after();
     }),
     button('Report', async () => {
-      const reason = (prompt('Why are you reporting '+name+'?')||'').trim();
-      if(!reason) return;
-      await addDoc(collection(db,'reports'), {from:me().uid, about:uid, reason:reason.slice(0,500), createdAt:serverTimestamp()});
+      const cats = {'1':'Fraud / asks for money','2':'Fake profile','3':'Abuse / harassment','4':'Other'};
+      const cat = cats[(prompt('Report '+name+':\n1 = Fraud / asks for money\n2 = Fake profile\n3 = Abuse / harassment\n4 = Other\n\nNote: the admin may read your chat with this person to check the report.')||'').trim()];
+      if(!cat) return;
+      const more = (prompt('Details (optional)')||'').trim();
+      try{ await setDoc(ref('reports',pair(me().uid,uid)), {from:me().uid, about:uid, reason:('['+cat+'] '+more).slice(0,500), createdAt:serverTimestamp()}); }
+      catch(e){ if(e.code==='permission-denied'){ say('You have already reported this member.'); return; } throw e; }
       say('Report sent. Thank you.');
     }));
 }
@@ -587,16 +594,66 @@ if (ready) onAuthStateChanged(auth, safe(async user => {
   $('verifyBox').hidden = !user || user.emailVerified;
   $('homeTitle').textContent = 'Welcome 💜';
   $('homeInfo').textContent = user ? user.email : '';
-  endCallLocal(); watchCalls(user);
-  if(user) await loadProfile(user);
+  endCallLocal(); watchCalls(user && !isAdmin() ? user : null);
+  if(user && !isAdmin()) await loadProfile(user);
+  await setMode();
 }));
+let adminCur = 'selfies';
+const nameOf = async uid => { try{ const s = await getDoc(ref('profiles',uid)); return (s.exists() ? s.data().name : 'Unknown')+' ('+uid.slice(0,6)+')'; }catch(e){ return uid.slice(0,6); } };
+async function loadAdminProfiles(){
+  const box = $('adminList'); box.replaceChildren(el('p','Loading...'));
+  const snap = await getDocs(query(collection(db,'profiles'), limit(100)));
+  box.replaceChildren();
+  for(const d of snap.docs){
+    const p = d.data(), c = profileCard(p);
+    if(p.photo?.startsWith('data:image/jpeg;base64,')) c.prepend(picture(p.photo, p.name), el('br'));
+    c.prepend(el('div', p.visible ? 'Visible to members' : 'Hidden by the member'));
+    box.append(c);
+  }
+  if(!snap.docs.length) box.append(el('p','No profiles yet.'));
+}
+async function loadReports(){
+  const box = $('adminList'); box.replaceChildren(el('p','Loading...'));
+  const snap = await getDocs(query(collection(db,'reports'), limit(50)));
+  box.replaceChildren();
+  for(const d of snap.docs){
+    const r = d.data(), c = el('div','','card');
+    const n1 = await nameOf(r.from), n2 = await nameOf(r.about), out = el('div');
+    c.append(el('b', n1+' reported '+n2), el('p', r.reason),
+      button('View chat', async () => {
+        try{
+          const m = await getDocs(query(collection(db,'chats',[r.from,r.about].sort().join('_'),'messages'), orderBy('createdAt','desc'), limit(100)));
+          out.replaceChildren(el('p','Reported chat (latest first):'));
+          for(const x of m.docs) out.append(el('p', (x.data().from===r.from ? n1 : n2)+': '+x.data().text));
+          if(!m.docs.length) out.append(el('p','No messages.'));
+        }catch(e){
+          if(e.code==='permission-denied') say('This report is older than the update, so its chat cannot be opened.'); else throw e;
+        }
+      }),
+      button('Dismiss', async () => { await deleteDoc(d.ref); await loadReports(); }), out);
+    box.append(c);
+  }
+  if(!snap.docs.length) box.append(el('p','No reports.'));
+}
+window.adminTab = safe(async t => {
+  if(t) adminCur = t;
+  if(adminCur==='profiles') await loadAdminProfiles(); else if(adminCur==='reports') await loadReports(); else await loadAdmin();
+});
+// admin sees only the admin panel, nothing else
+async function setMode(){
+  const adm = !!me() && isAdmin();
+  document.querySelector('#homeScreen nav').style.display = adm ? 'none' : '';
+  if(!adm) return;
+  $('homeTitle').textContent = 'Admin Panel 🛡️';
+  await me().getIdToken(true); show('adminView'); await loadAdmin();
+}
 window.logoutUser = safe(() => signOut(auth));
 window.sendVerify = safe(async () => { await sendEmailVerification(me()); say('Email sent. Check Inbox and Spam.'); });
 window.checkVerified = safe(async () => {
   await me().reload();
   if(!me().emailVerified){ say('Not verified yet. Open the link in the email first.'); return; }
   await me().getIdToken(true);
-  $('verifyBox').hidden = true; $('adminBtn').hidden = !isAdmin(); watchCalls(me()); say('Email verified ✅');
+  $('verifyBox').hidden = true; say('Email verified ✅'); if(isAdmin()) await setMode(); else watchCalls(me());
 });
 window.forgotPassword = async function(){
   const email = val('loginEmail').trim();
