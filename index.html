@@ -105,6 +105,19 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 #homeScreen .small{padding:8px 14px;font-size:14px}
 #homeScreen nav{display:flex;flex-wrap:wrap;justify-content:center}
 #homeScreen img.pic{width:140px;height:140px;object-fit:cover;border-radius:16px;margin:4px}
+.scard{position:relative;border-radius:22px;overflow:hidden;background:#2c1747;touch-action:pan-y;user-select:none;-webkit-user-select:none;max-width:360px;margin:8px auto;box-shadow:0 0 28px #d52dce55;transition:transform .25s}
+.scard.drag{transition:none}
+.sphoto{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;pointer-events:none}
+.snophoto{width:100%;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;font-size:90px;background:linear-gradient(135deg,#ff4fc8,#7b4dff)}
+.sinfo{padding:12px 14px;text-align:left;overflow-wrap:anywhere}
+.stamp{position:absolute;top:26px;padding:2px 12px;border:4px solid;border-radius:10px;font-weight:800;font-size:28px;opacity:0;pointer-events:none}
+.stamp.like{left:18px;color:#3ddc97;border-color:#3ddc97;transform:rotate(-14deg)}
+.stamp.nope{right:18px;color:#ff5a6e;border-color:#ff5a6e;transform:rotate(14deg)}
+.sbtns{display:flex;justify-content:center;gap:34px;margin:14px 0 6px}
+.round{width:66px;height:66px;border-radius:50%;border:2px solid;background:#1d0b36;font-size:28px;cursor:pointer}
+.round.no{border-color:#ff5a6e;color:#ff5a6e}.round.yes{border-color:#ff4fc8;color:#ff4fc8}
+.matchPop{position:fixed;inset:0;z-index:70;background:rgba(16,5,34,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
+.matchPop img{width:150px;height:150px;border-radius:50%;object-fit:cover;border:4px solid #ff4fc8}
 #callBox[hidden],#incoming[hidden]{display:none!important}
 #callBox{position:fixed;inset:0;z-index:50;background:#0d0320;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:12px}
 #remoteVid{width:100%;max-height:70vh;background:#000;border-radius:14px}#remoteVid.aud{height:1px;opacity:0}
@@ -140,6 +153,9 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 <select id="pCommunity"><option value="">Choose community</option><option>Straight Dating</option><option>Gay Dating</option><option>Lesbian Dating</option><option>Bisexual Dating</option><option>Trans Dating</option><option>All Communities</option></select>
 <input id="pGender" placeholder="Gender" maxlength="30">
 <input id="pCity" placeholder="City" maxlength="50">
+<div style="text-align:left;margin:6px 0">📍 <span id="locStatus">Location not set</span><br>
+<button class="btn small" type="button" onclick="useLocation()">Use my location</button> <button class="btn small" type="button" onclick="clearLocation()">Remove</button>
+<div style="font-size:.85em;opacity:.8;margin-top:4px">Others see only your approximate distance (rounded to about 5 km), never your exact place.</div></div>
 <select id="pLooking"><option>Dating</option><option>Friendship</option><option>Both</option></select>
 <input id="pInterests" placeholder="Interests: music, travel, movies" maxlength="150">
 <textarea id="pAbout" rows="3" placeholder="About me" maxlength="300"></textarea>
@@ -340,7 +356,25 @@ window.openView = safe(async id => {
   if(id==='profileView') await loadStatus();
 });
 
+let myLoc = null, maxKm = Number(localStorage.getItem('maxkm')||0) || 0;
+function showLoc(){ $('locStatus').textContent = myLoc ? 'Location set (approximate). Press Save profile.' : 'Location not set'; }
+window.useLocation = () => {
+  if(!navigator.geolocation){ say('Location is not supported on this device.'); return; }
+  say('Getting your location…');
+  navigator.geolocation.getCurrentPosition(pos => {
+    const r = v => Math.round(v/0.05)*0.05; // about 5 km grid, never the exact spot
+    myLoc = {lat:+r(pos.coords.latitude).toFixed(2), lng:+r(pos.coords.longitude).toFixed(2)}; showLoc(); say('');
+  }, () => say('Allow location permission to show distance.'), {enableHighAccuracy:false, timeout:15000});
+};
+window.clearLocation = () => { myLoc = null; showLoc(); };
+function km(a, b){
+  const R = 6371, t = x => x*Math.PI/180, dLat = t(b.lat-a.lat), dLng = t(b.lng-a.lng);
+  const h = Math.sin(dLat/2)**2 + Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function distText(d){ return d==null ? '' : d < 5 ? '📍 Within 5 km' : '📍 About '+Math.round(d)+' km away'; }
 function fillForm(d){
+  myLoc = typeof d.lat === 'number' && typeof d.lng === 'number' ? {lat:d.lat, lng:d.lng} : null; showLoc();
   const set = (id,v) => { $(id).value = v ?? ''; };
   set('pName',d.name); set('pAge',d.age); set('pCommunity',d.community); set('pGender',d.gender);
   set('pCity',d.city); set('pLooking',d.lookingFor||'Dating'); set('pInterests',d.interests); set('pAbout',d.about);
@@ -365,6 +399,7 @@ window.saveProfile = safe(async () => {
   const text = id => val(id).trim();
   const p = { name:text('pName'), age:Number(val('pAge')), community:val('pCommunity'), gender:text('pGender'),
     city:text('pCity'), lookingFor:val('pLooking'), interests:text('pInterests'), about:text('pAbout'), visible:$('pVisible').checked, photo:myPhoto };
+  if(myLoc){ p.lat = myLoc.lat; p.lng = myLoc.lng; }
   if(!p.name||!p.community||!Number.isInteger(p.age)||p.age<18||p.age>120){ say('Enter name, age (18+) and community.'); return; }
   await setDoc(ref('profiles',user.uid), {...p, updatedAt:serverTimestamp()});
   $('homeTitle').textContent = 'Welcome, '+p.name+'! 💜';
@@ -400,38 +435,91 @@ async function mine(name){
   const snap = await getDocs(query(collection(db,name), where('from','==',me().uid)));
   return new Set(snap.docs.map(d => d.data().to));
 }
+let deck = [], ownVisible = true, swiping = false;
+function getPasses(){ try{ return JSON.parse(localStorage.getItem('passes:'+me().uid)||'{}'); }catch(e){ return {}; } }
+function setPasses(o){ try{ localStorage.setItem('passes:'+me().uid, JSON.stringify(o)); }catch(e){ console.warn(e); } }
 async function loadMembers(){
   const box = $('memberList'); box.replaceChildren(el('p','Loading...'));
   const own = await getDoc(ref('profiles',me().uid));
   if(!own.exists()){ box.replaceChildren(el('p','Save your profile first.')); return; }
-  const community = own.data().community;
+  const community = own.data().community; ownVisible = !!own.data().visible;
   const filters = [where('visible','==',true)];
   if(community !== 'All Communities') filters.push(where('community','in',[community,'All Communities']));
   const [snap, liked, blocked] = await Promise.all([getDocs(query(collection(db,'profiles'), ...filters, limit(50))), mine('likes'), mine('blocks')]);
-  box.replaceChildren();
-  if(!own.data().visible) box.append(el('p','Your profile is hidden, so others cannot find you. Switch it on in My profile.'));
-  let count = 0;
-  for(const d of snap.docs){
-    if(d.id === me().uid) continue;
-    count++;
-    const p = d.data(), card = profileCard(p);
-    if(p.photo?.startsWith('data:image/jpeg;base64,')) card.prepend(picture(p.photo, p.name), el('br'));
-    if(await hasBadge(d.id, p.photo)) card.prepend(el('div','Verified ✔'));
-    if(blocked.has(d.id)){
-      card.append(button('Unblock', async () => { await deleteDoc(ref('blocks',pair(me().uid,d.id))); await loadMembers(); }));
-    }else{
-      if(liked.has(d.id)) card.append(button('Liked ✓ (undo)', async () => { await deleteDoc(ref('likes',pair(me().uid,d.id))); await loadMembers(); }));
-      else card.append(button('Like 💜', async () => {
-        await setDoc(ref('likes',pair(me().uid,d.id)), {from:me().uid, to:d.id, createdAt:serverTimestamp()});
-        const back = await getDoc(ref('likes',pair(d.id,me().uid)));
-        say(back.exists() ? "It's a match! Open Matches to chat." : 'Liked 💜');
-        await loadMembers();
-      }));
-      safetyButtons(card, d.id, p.name, loadMembers);
-    }
-    box.append(card);
+  const passes = getPasses(), now = Date.now();
+  deck = snap.docs.filter(d => d.id !== me().uid && !liked.has(d.id) && !blocked.has(d.id) && !(passes[d.id] && now - passes[d.id] < 6048e5))
+    .map(d => ({id:d.id, p:d.data()}));
+  const o = own.data(), here = typeof o.lat === 'number' ? {lat:o.lat, lng:o.lng} : null;
+  for(const x of deck) x.dist = here && typeof x.p.lat === 'number' ? km(here, {lat:x.p.lat, lng:x.p.lng}) : null;
+  if(maxKm && here) deck = deck.filter(x => x.dist != null && x.dist <= maxKm);
+  if(here) deck.sort((a,b) => (a.dist ?? 1e9) - (b.dist ?? 1e9)); // nearest first
+  await renderDeck();
+}
+async function renderDeck(){
+  const box = $('memberList'); box.replaceChildren();
+  const sel = el('select'); sel.style.cssText = 'width:auto;margin:4px auto;display:block';
+  for(const [v,t] of [[0,'Any distance'],[10,'Within 10 km'],[25,'Within 25 km'],[50,'Within 50 km'],[100,'Within 100 km']]){ const op = el('option', t); op.value = v; if(v===maxKm) op.selected = true; sel.append(op); }
+  sel.onchange = safe(async () => { maxKm = Number(sel.value); try{ localStorage.setItem('maxkm', maxKm); }catch(e){} await loadMembers(); });
+  box.append(sel);
+  if(!ownVisible) box.append(el('p','Your profile is hidden, so others cannot find you. Switch it on in My profile.'));
+  const top = deck[0];
+  if(!top){
+    box.append(el('p','No more profiles right now. Check back later 💜'),
+      button('Show passed profiles again', async () => { setPasses({}); await loadMembers(); }));
+    return;
   }
-  if(!count) box.append(el('p','No members to show yet.'));
+  const {id, p} = top, card = el('div','','scard');
+  card.append(p.photo?.startsWith('data:image/jpeg;base64,') ? Object.assign(picture(p.photo, p.name), {className:'sphoto'}) : el('div','💜','snophoto'));
+  const info = el('div','','sinfo');
+  info.append(el('b', p.name+', '+p.age+((await hasBadge(id, p.photo)) ? '  ✔ Verified' : '')),
+    el('div', [p.gender,p.city,p.lookingFor].filter(Boolean).join(' · ')), el('div', distText(top.dist)), el('div', p.community));
+  if(p.interests) info.append(el('div','Interests: '+p.interests));
+  if(p.about) info.append(el('p', p.about));
+  const like = el('div','LIKE','stamp like'), nope = el('div','NOPE','stamp nope');
+  card.append(info, like, nope);
+  const act = safe(async kind => {
+    if(swiping) return; swiping = true;
+    try{
+      card.classList.remove('drag');
+      card.style.transform = 'translateX('+(kind==='like'?700:-700)+'px) rotate('+(kind==='like'?25:-25)+'deg)';
+      if(kind==='like'){
+        await setDoc(ref('likes',pair(me().uid,id)), {from:me().uid, to:id, createdAt:serverTimestamp()});
+        const back = await getDoc(ref('likes',pair(id,me().uid)));
+        deck.shift(); await renderDeck();
+        if(back.exists()) showMatch(id, p);
+      }else{
+        const ps = getPasses(); ps[id] = Date.now(); setPasses(ps);
+        deck.shift(); await renderDeck();
+      }
+    }catch(e){ card.style.transform = ''; throw e; }
+    finally{ swiping = false; }
+  });
+  let x0 = null, dx = 0;
+  card.onpointerdown = e => { if(swiping) return; x0 = e.clientX; dx = 0; card.classList.add('drag'); card.setPointerCapture(e.pointerId); };
+  card.onpointermove = e => {
+    if(x0 === null) return; dx = e.clientX - x0;
+    card.style.transform = 'translateX('+dx+'px) rotate('+(dx/18)+'deg)';
+    like.style.opacity = Math.max(0, Math.min(1, dx/100)); nope.style.opacity = Math.max(0, Math.min(1, -dx/100));
+  };
+  const end = () => {
+    if(x0 === null) return; x0 = null; card.classList.remove('drag');
+    if(dx > 100) act('like'); else if(dx < -100) act('pass');
+    else { card.style.transform = ''; like.style.opacity = 0; nope.style.opacity = 0; }
+  };
+  card.onpointerup = end; card.onpointercancel = end;
+  const btns = el('div','','sbtns'), no = el('button','✖','round no'), yes = el('button','❤','round yes');
+  no.type = yes.type = 'button'; no.onclick = () => act('pass'); yes.onclick = () => act('like');
+  btns.append(no, yes);
+  const more = el('div'); safetyButtons(more, id, p.name, loadMembers);
+  box.append(card, btns, more);
+}
+function showMatch(id, p){
+  const o = el('div','','matchPop');
+  if(p.photo?.startsWith('data:image/jpeg;base64,')) o.append(picture(p.photo, p.name));
+  o.append(el('h2',"It's a match! 💜"), el('p','You and '+p.name+' liked each other.'),
+    button('Send a message', () => { o.remove(); openChat(id, p.name); }),
+    button('Keep swiping', () => o.remove()));
+  document.body.append(o);
 }
 async function loadMatches(){
   const box = $('matchList'); box.replaceChildren(el('p','Loading...'));
