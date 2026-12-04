@@ -145,6 +145,7 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 <button class="btn small" type="button" onclick="openView('profileView')">My profile</button>
 <button class="btn small" type="button" onclick="openView('membersView')">Members</button>
 <button class="btn small" type="button" onclick="openView('matchesView')">Matches</button>
+<button class="btn small" type="button" onclick="openView('plansView')">Plans 💎</button>
 <button class="btn small" type="button" onclick="openView('settingsView')">Settings</button>
 <button class="btn small" type="button" id="adminBtn" onclick="openView('adminView')" hidden>Admin</button>
 </nav>
@@ -176,12 +177,21 @@ footer{text-align:center;color:#c9b8db;font-size:12px;padding:25px 10px}
 <section class="view" id="adminView" hidden><button class="btn small" type="button" onclick="adminTab('selfies')">Selfies</button>
 <button class="btn small" type="button" onclick="adminTab('profiles')">All profiles</button>
 <button class="btn small" type="button" onclick="adminTab('reports')">Reports</button>
+<button class="btn small" type="button" onclick="adminTab('payments')">Payments</button>
 <button class="btn small" type="button" onclick="adminTab()">Refresh 🔄</button>
 <button class="btn small" type="button" onclick="logoutUser()">Logout</button><div id="adminList"></div></section>
 <section class="view" id="membersView" hidden><div id="memberList"></div></section>
 <section class="view" id="matchesView" hidden><div id="matchList"></div></section>
+<section class="view" id="plansView" hidden>
+<h3>Plans 💎</h3><p id="planNow"></p>
+<div class="card"><b>Free</b><br>Swipe, like and dislike are free.<br>5 free messages.</div>
+<div class="card"><b>Basic · ₹222 for 15 days</b><br>Unlimited chat.<br><button class="btn small" type="button" onclick="buyPlan('basic')">Get Basic</button></div>
+<div class="card"><b>Premium · ₹555 for 7 days</b><br>Unlimited chat + voice calls + video calls.<br><button class="btn small" type="button" onclick="buyPlan('premium')">Get Premium</button></div>
+<div id="payBox"></div><div id="payHistory"></div>
+</section>
 <section class="view" id="chatView" hidden>
 <h3 id="chatName"></h3>
+<div id="planLine" style="font-size:.9em;opacity:.85"></div>
 <button class="btn small" type="button" onclick="startCall('audio')">📞 Audio call</button>
 <button class="btn small" type="button" onclick="startCall('video')">🎥 Video call</button>
 <div id="msgs"></div>
@@ -236,7 +246,7 @@ hi:['सच्चे रिश्ते · जैसे हैं वैसे �
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,sendPasswordResetEmail,sendEmailVerification,GoogleAuthProvider,signInWithPopup,signInWithRedirect,reauthenticateWithCredential,EmailAuthProvider,deleteUser} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,setDoc,getDoc,getDocs,addDoc,deleteDoc,updateDoc,collection,query,where,orderBy,limit,onSnapshot,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,setDoc,getDoc,getDocs,addDoc,deleteDoc,updateDoc,collection,query,where,orderBy,limit,onSnapshot,serverTimestamp,writeBatch,Timestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ====== PASTE YOUR firebaseConfig HERE ======
 const firebaseConfig = {
@@ -318,6 +328,8 @@ async function loadStatus(){
       try{ if(localStorage.getItem('appr:'+me().uid) !== '1'){ localStorage.setItem('appr:'+me().uid,'1'); toast('🎉 Your profile is approved!'); } }catch(e){ console.warn(e); }
     }else if((await getDoc(ref('selfies',me().uid))).exists()){ text = 'Selfie sent. Waiting for admin.'; chip = '⏳ Waiting for admin approval'; }
   }catch(e){ console.warn(e); }
+  await loadPlan();
+  if(myPlan){ try{ const k = 'planseen:'+me().uid, v = String(myPlan.until.getTime()); if(localStorage.getItem(k) !== v){ localStorage.setItem(k, v); toast('🎉 '+PLANS[myPlan.tier].name+' plan is active!'); } }catch(e){ console.warn(e); } }
   $('verifyStatus').textContent = text; $('statusChip').textContent = chip; $('statusChip').hidden = false;
 }
 window.sendSelfie = safe(async () => {
@@ -363,6 +375,7 @@ window.openView = safe(async id => {
   show(id);
   if(id==='membersView') await loadMembers();
   if(id==='matchesView') await loadMatches();
+  if(id==='plansView') await showPlans();
   if(id==='adminView'){ await me().getIdToken(true); await loadAdmin(); } // fresh token so the verified email counts
   if(id==='profileView') await loadStatus();
 });
@@ -558,19 +571,59 @@ async function loadMatches(){
 const messagesOf = uid => collection(db,'chats',[me().uid,uid].sort().join('_'),'messages');
 function openChat(uid, name){
   say(''); closeChat(); show('chatView'); chatWith = uid;
-  $('chatName').textContent = name;
+  $('chatName').textContent = name; $('planLine').textContent = ''; loadPlan().then(() => { $('planLine').textContent = planText(); });
   $('ice').replaceChildren(...['What makes you smile?','Favourite movie?','Your dream trip?'].map(q => button(q, () => { $('chatText').value = q; })));
   stopChat = onSnapshot(query(messagesOf(uid), orderBy('createdAt','desc'), limit(100)), snap => {
     $('msgs').replaceChildren(...snap.docs.map(d => el('p', d.data().text, d.data().from===me().uid?'mine':'')).reverse());
     $('msgs').scrollTop = $('msgs').scrollHeight;
   }, e => { console.error(e); say(errMsg(e)); });
 }
+const FREE_MSGS = 5;                 // must match the number in Firestore Rules
+const UPI_ID = 'yourupi@bank';      // TODO: put your own UPI ID here
+const PLANS = {basic:{name:'Basic', price:222, days:15, info:'Unlimited chat'}, premium:{name:'Premium', price:555, days:7, info:'Unlimited chat + voice + video calls'}};
+let myPlan = null, usedMsgs = 0;
+async function loadPlan(){
+  myPlan = null; usedMsgs = 0;
+  try{ const p = await getDoc(ref('plans',me().uid)); if(p.exists() && p.data().expires.toMillis() > Date.now()) myPlan = {tier:p.data().tier, until:p.data().expires.toDate()}; }catch(e){ console.warn(e); }
+  try{ const u = await getDoc(ref('usage',me().uid)); if(u.exists()) usedMsgs = u.data().count || 0; }catch(e){ console.warn(e); }
+}
+const planText = () => myPlan ? PLANS[myPlan.tier].name+' plan active until '+myPlan.until.toLocaleDateString() : 'Free plan · '+Math.max(0,FREE_MSGS-usedMsgs)+' free messages left';
+async function showPlans(){
+  await loadPlan(); $('planNow').textContent = planText(); $('payBox').replaceChildren();
+  const box = $('payHistory'); box.replaceChildren();
+  try{
+    const snap = await getDocs(query(collection(db,'payments'), where('from','==',me().uid)));
+    const rows = snap.docs.map(d => d.data()).sort((a,b) => (b.createdAt?.toMillis?.()||0) - (a.createdAt?.toMillis?.()||0)).slice(0,5);
+    if(rows.length) box.append(el('b','Your payment requests'));
+    for(const r of rows) box.append(el('p', PLANS[r.plan].name+' ₹'+r.amount+' · '+({pending:'⏳ waiting for admin',approved:'✅ approved',rejected:'❌ rejected'}[r.status]||r.status)));
+  }catch(e){ console.warn(e); }
+}
+window.buyPlan = safe(async tier => {
+  const pl = PLANS[tier], box = $('payBox'); box.replaceChildren();
+  const link = el('a','Pay ₹'+pl.price+' with a UPI app','btn small');
+  link.href = 'upi://pay?pa='+encodeURIComponent(UPI_ID)+'&pn='+encodeURIComponent('Choice Dating App')+'&am='+pl.price+'&cu=INR&tn='+encodeURIComponent(pl.name+' plan');
+  const inp = el('input'); inp.id = 'payTxn'; inp.placeholder = 'UPI transaction ID (after paying)'; inp.maxLength = 40;
+  box.append(el('h4', pl.name+' · ₹'+pl.price+' for '+pl.days+' days'), el('p','1. Pay ₹'+pl.price+' to UPI ID: '+UPI_ID), link,
+    el('p','2. Type the transaction ID from your payment app and send. The admin activates your plan after checking.'), inp,
+    button('I have paid, send', async () => {
+      const txn = inp.value.trim();
+      if(txn.length < 6){ say('Type the UPI transaction ID.'); return; }
+      await addDoc(collection(db,'payments'), {from:me().uid, plan:tier, amount:pl.price, txn, status:'pending', createdAt:serverTimestamp()});
+      say('Request sent ✅ Your plan starts after admin approval.'); await showPlans();
+    }));
+});
 window.sendMessage = safe(async () => {
   const text = val('chatText').trim();
   if(!text || !chatWith) return;
+  if(!myPlan && usedMsgs >= FREE_MSGS){ say('Your free messages are over. Get a plan to keep chatting.'); await openView('plansView'); return; }
   $('chatText').value = '';
-  try{ await addDoc(messagesOf(chatWith), {from:me().uid, text, createdAt:serverTimestamp()}); }
-  catch(e){ $('chatText').value = text; throw e; }
+  try{
+    const b = writeBatch(db);
+    b.set(doc(messagesOf(chatWith)), {from:me().uid, text, createdAt:serverTimestamp()});
+    if(!myPlan) b.set(ref('usage',me().uid), {count:usedMsgs+1});
+    await b.commit();
+    if(!myPlan){ usedMsgs++; $('planLine').textContent = planText(); }
+  }catch(e){ $('chatText').value = text; throw e; }
 });
 
 // ===== audio / video calls (WebRTC, signalling through Firestore) =====
@@ -620,6 +673,8 @@ function watchEnd(){
 window.startCall = safe(async type => {
   if(!chatWith || pc) return;
   if(!me().emailVerified){ say('Verify your email first.'); return; }
+  await loadPlan();
+  if(!myPlan || myPlan.tier !== 'premium'){ say('Voice and video calls need the Premium plan.'); await openView('plansView'); return; }
   callRef = doc(collection(db,'calls'));
   try{
     await setupPeer(type);
@@ -745,9 +800,28 @@ async function loadReports(){
   }
   if(!snap.docs.length) box.append(el('p','No reports.'));
 }
+async function loadPayments(){
+  const box = $('adminList'); box.replaceChildren(el('p','Loading...'));
+  const snap = await getDocs(query(collection(db,'payments'), where('status','==','pending'), limit(50)));
+  box.replaceChildren();
+  for(const d of snap.docs){
+    const r = d.data(), pl = PLANS[r.plan], c = el('div','','card');
+    c.append(el('b', (await nameOf(r.from))+' · '+pl.name+' ₹'+r.amount), el('p','UPI transaction ID: '+r.txn),
+      button('Approve ✔', async () => {
+        const cur = await getDoc(ref('plans',r.from)); let base = Date.now();
+        if(cur.exists() && cur.data().tier === r.plan && cur.data().expires.toMillis() > base) base = cur.data().expires.toMillis();
+        const b = writeBatch(db);
+        b.set(ref('plans',r.from), {tier:r.plan, expires:Timestamp.fromMillis(base + pl.days*864e5), updatedAt:serverTimestamp()});
+        b.update(d.ref, {status:'approved'}); await b.commit(); await loadPayments();
+      }),
+      button('Reject', async () => { await updateDoc(d.ref, {status:'rejected'}); await loadPayments(); }));
+    box.append(c);
+  }
+  if(!snap.docs.length) box.append(el('p','No payments waiting.'));
+}
 window.adminTab = safe(async t => {
   if(t) adminCur = t;
-  if(adminCur==='profiles') await loadAdminProfiles(); else if(adminCur==='reports') await loadReports(); else await loadAdmin();
+  if(adminCur==='payments') await loadPayments(); else if(adminCur==='profiles') await loadAdminProfiles(); else if(adminCur==='reports') await loadReports(); else await loadAdmin();
 });
 // admin sees only the admin panel, nothing else
 async function setMode(){
